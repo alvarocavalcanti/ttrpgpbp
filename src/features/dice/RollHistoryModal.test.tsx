@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { RollHistoryModal, getRollCritical } from './RollHistoryModal'
 import { useRollHistory } from './useRollHistory'
@@ -7,9 +7,9 @@ vi.mock('./useRollHistory', () => ({
   useRollHistory: vi.fn()
 }))
 
-const mockHook = ({ rolls = [], loading = false, error = null }:
-  { rolls?: any[], loading?: boolean, error?: string | null } = {}) => {
-  vi.mocked(useRollHistory).mockReturnValue({ rolls, loading, error } as any)
+const mockHook = ({ rolls = [], loading = false, error = null, refetch = vi.fn() }:
+  { rolls?: any[], loading?: boolean, error?: string | null, refetch?: () => void } = {}) => {
+  vi.mocked(useRollHistory).mockReturnValue({ rolls, loading, error, refetch } as any)
 }
 
 describe('getRollCritical', () => {
@@ -80,6 +80,44 @@ describe('RollHistoryModal', () => {
     render(<RollHistoryModal channelId="c1" onClose={vi.fn()} />)
 
     expect(screen.getByText('Failed to load roll history.')).toBeInTheDocument()
+  })
+
+  it('keeps the rolls that already loaded when a background refresh fails', () => {
+    mockHook({
+      error: 'Failed to load roll history.',
+      rolls: [{
+        id: 'r1',
+        notation: '1d20',
+        result: 10,
+        breakdown: { rolls: [10] },
+        created_at: new Date().toISOString(),
+        roller_id: 'u1',
+        roller_character_name: 'Hero',
+        roller: { character_name: 'Hero' },
+      }]
+    })
+
+    render(<RollHistoryModal channelId="c1" onClose={vi.fn()} />)
+
+    // The rolls stay, and the failure keeps its own way forward above them.
+    expect(screen.getByText('Hero')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load roll history.')
+    expect(screen.getByRole('button', { name: 'Retry' }).className).toContain('min-h-11')
+  })
+
+  it('offers a Retry that refetches when loading failed', () => {
+    const refetch = vi.fn()
+    mockHook({ error: 'Failed to load roll history.', refetch })
+
+    render(<RollHistoryModal channelId="c1" onClose={vi.fn()} />)
+
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+
+    fireEvent.click(retry)
+    expect(refetch).toHaveBeenCalled()
+    // The empty state must not understudy the failure.
+    expect(screen.queryByText('No dice rolls yet.')).not.toBeInTheDocument()
   })
 
   it('renders roll history', () => {

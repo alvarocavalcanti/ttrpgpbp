@@ -75,6 +75,44 @@ describe('UserDetailModal', () => {
     expect(screen.getByRole('button', { name: 'Suspend' })).toBeInTheDocument()
   })
 
+  it('reloads the audit history from its Retry button', async () => {
+    const getUserHistory = vi.fn()
+      .mockResolvedValueOnce('Failed to load audit history.')
+      .mockResolvedValueOnce([{
+        id: 'h1',
+        action: 'suspend_user',
+        reason: null,
+        admin_name: null,
+        created_at: '2026-03-01T00:00:00Z',
+      }])
+
+    renderModal({ getUserHistory })
+
+    expect(await screen.findByText('Failed to load audit history.')).toBeInTheDocument()
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('Suspended')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to load audit history.')).not.toBeInTheDocument()
+  })
+
+  it('reloads the message history from its Retry button', async () => {
+    const listUserMessages = vi.fn()
+      .mockResolvedValueOnce('Failed to load message history.')
+      .mockResolvedValueOnce(makeMessages(1, 'retried-'))
+
+    renderModal({ listUserMessages })
+
+    expect(await screen.findByText('Failed to load message history.')).toBeInTheDocument()
+    // The history section loaded empty, so the only Retry belongs to messages.
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('retried- message 0')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to load message history.')).not.toBeInTheDocument()
+  })
+
   it('labels a soft-deleted message', async () => {
     const messages: AdminMessage[] = [{
       id: 'm2',

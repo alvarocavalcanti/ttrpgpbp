@@ -788,6 +788,66 @@ describe('AdminView', () => {
     )
 
     expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' }).className).toContain('min-h-11')
+    // The tables must not understudy the failure with their empty states.
+    expect(screen.queryByText('No users found.')).not.toBeInTheDocument()
+  })
+
+  it('keeps the independently loaded tabs usable when the admin data fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(supabase.rpc).mockImplementation(((fn: string) => {
+      if (fn === 'is_server_admin') return Promise.resolve({ data: true, error: null })
+      if (fn === 'admin_list_archived_channels') return Promise.resolve({ data: archived, error: null })
+      if (fn === 'admin_get_image_storage_bytes') return Promise.resolve({ data: 0, error: null })
+      return Promise.resolve({ data: null, error: new Error('DB down') })
+    }) as any)
+
+    render(<MemoryRouter><AdminView /></MemoryRouter>)
+
+    expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
+
+    const nav = () => within(screen.getByRole('navigation', { name: 'Admin sections' }))
+
+    switchToArchivedTab()
+    expect(await screen.findByText('Winter Archive')).toBeInTheDocument()
+
+    fireEvent.click(nav().getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByLabelText('Maximum Channels per user')).toBeInTheDocument()
+
+    // Back on a data tab, the error and its way forward are still there.
+    fireEvent.click(nav().getByRole('button', { name: 'Users' }))
+    expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('retries the failed load and renders the data', async () => {
+    let listUsersCalls = 0
+    vi.mocked(supabase.rpc).mockImplementation(((fn: string) => {
+      if (fn === 'is_server_admin') return Promise.resolve({ data: true, error: null })
+      if (fn === 'admin_list_users') {
+        listUsersCalls += 1
+        if (listUsersCalls === 1) return Promise.resolve({ data: null, error: new Error('DB down') })
+        return Promise.resolve({ data: users, error: null })
+      }
+      if (fn === 'admin_list_channels') return Promise.resolve({ data: [], error: null })
+      if (fn === 'admin_list_abuse_reports') return Promise.resolve({ data: [], error: null })
+      if (fn === 'admin_get_image_storage_bytes') return Promise.resolve({ data: 0, error: null })
+      if (fn === 'admin_list_archived_channels') return Promise.resolve({ data: [], error: null })
+      return Promise.resolve({ data: null, error: null })
+    }) as any)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    render(
+      <MemoryRouter>
+        <AdminView />
+      </MemoryRouter>
+    )
+
+    await screen.findByText('Failed to load admin data.')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to load admin data.')).not.toBeInTheDocument()
   })
 
   it('captures a broken admin_list_users (42804) so the admin screen is unusable', async () => {

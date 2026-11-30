@@ -89,6 +89,35 @@ describe('usePushNotifications', () => {
     })
   })
 
+  it('recovers a failed read when refetched', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    vi.mocked(supabase.from).mockImplementationOnce(() => {
+      throw new Error('Unexpected DB Error')
+    }).mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { push_enabled: true, badge_enabled: true },
+            error: null
+          })
+        })
+      }),
+      upsert: vi.fn().mockResolvedValue({ error: null })
+    } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.preferences?.push_enabled).toBe(true)
+      expect(result.current.loading).toBe(false)
+    })
+  })
+
   it('handles subscription failure when permission denied', async () => {
     vi.stubGlobal('Notification', {
       permission: 'default',
@@ -114,6 +143,85 @@ describe('usePushNotifications', () => {
       expect(result.current.isSupported).toBe(true)
       expect(result.current.preferences?.badge_enabled).toBe(false)
     })
+  })
+
+  it('clears the error once a push action succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    // First read fails; the subscribe that follows succeeds.
+    vi.mocked(supabase.from)
+      .mockImplementationOnce(() => { throw new Error('Unexpected DB Error') })
+      .mockReturnValue({ upsert: vi.fn().mockResolvedValue({ error: null }) } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+
+    await act(async () => {
+      await result.current.subscribeToPush()
+    })
+
+    expect(result.current.isSubscribed).toBe(true)
+    expect(result.current.error).toBeNull()
+  })
+
+  it('does not let a slow read overwrite a save that completed meanwhile', async () => {
+    let resolveRead!: (value: any) => void
+    const slowRead = new Promise(resolve => { resolveRead = resolve })
+    const mockSingle = vi.fn()
+      .mockResolvedValueOnce({ data: { push_enabled: true, badge_enabled: true }, error: null })
+      .mockReturnValueOnce(slowRead)
+
+    vi.mocked(supabase.from).mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({ single: mockSingle }),
+      }),
+      upsert: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: { push_enabled: false, badge_enabled: true }, error: null })
+        })
+      })
+    } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.preferences?.push_enabled).toBe(true))
+
+    // Retry starts a second read that hangs; the player's save finishes first.
+    act(() => { result.current.refetch() })
+    await act(async () => {
+      await result.current.updatePreferences({ push_enabled: false })
+    })
+    expect(result.current.preferences?.push_enabled).toBe(false)
+
+    // The stale read finally lands with the value the player just turned off.
+    await act(async () => {
+      resolveRead({ data: { push_enabled: true, badge_enabled: true }, error: null })
+    })
+
+    expect(result.current.preferences?.push_enabled).toBe(false)
+  })
+
+  it('keeps a device-sync error after a preference-only save', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(supabase.from)
+      .mockImplementationOnce(() => { throw new Error('Unexpected DB Error') })
+      .mockReturnValue({
+        upsert: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({ data: { push_enabled: false, badge_enabled: true }, error: null })
+          })
+        })
+      } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+
+    await act(async () => {
+      await result.current.updatePreferences({ push_enabled: false })
+    })
+
+    // Saving a toggle does not repair the device subscription, so the alert
+    // (and its Retry) must survive.
+    expect(result.current.preferences?.push_enabled).toBe(false)
+    expect(result.current.error).toBeInstanceOf(Error)
   })
 
   it('handles subscribing to push', async () => {

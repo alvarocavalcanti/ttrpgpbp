@@ -17,6 +17,8 @@ export function NotificationSettings() {
     isSubscribed,
     preferences,
     loading: prefsLoading,
+    error,
+    refetch,
     subscribeToPush,
     unsubscribeFromPush,
     sendTestNotification,
@@ -76,8 +78,20 @@ export function NotificationSettings() {
               <div className="h-4 bg-surface-200 dark:bg-surface-700 rounded w-1/2"></div>
             </div>
           </div>
-        ) : (
+        ) : preferences ? (
           <>
+            {error && (
+              <div className="flex items-center gap-3" role="alert">
+                <p className="text-sm text-red-600 dark:text-red-400">Couldn't sync push notifications on this device.</p>
+                <button
+                  type="button"
+                  onClick={refetch}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             {/* Push Subscriptions - Device specific */}
             <div className="border-b border-surface-200 dark:border-surface-700 pb-6">
               <div className="flex items-center justify-between">
@@ -174,6 +188,19 @@ export function NotificationSettings() {
               </div>
             </div>
           </>
+        ) : (
+          // Preferences never loaded: unrendered checkboxes would fall back to
+          // `false` and an unchecked toggle would persist that guess.
+          <div className="space-y-3" role="alert">
+            <p className="text-sm text-red-600 dark:text-red-400">Couldn't load your notification settings.</p>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+            >
+              Retry
+            </button>
+          </div>
         )}
       </div>
     </div>

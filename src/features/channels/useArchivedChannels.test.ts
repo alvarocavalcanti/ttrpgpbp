@@ -51,6 +51,26 @@ describe('useArchivedChannels', () => {
     expect(result.current.error).toBe('Failed to load archived channels.')
   })
 
+  it('recovers a failed fetch when refetched', async () => {
+    const mockOrder = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: new Error('DB error') })
+      .mockResolvedValueOnce({ data: [archivedRow], error: null })
+    const mockEq2 = vi.fn().mockReturnValue({ order: mockOrder })
+    const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 })
+    vi.mocked(supabase.from).mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq1 }) } as any)
+
+    const { result } = renderHook(() => useArchivedChannels())
+    await waitFor(() => expect(result.current.error).toBe('Failed to load archived channels.'))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.archivedChannels).toEqual([archivedRow])
+      expect(result.current.loading).toBe(false)
+    })
+  })
+
   it('reaches a terminal state without a user instead of spinning forever', async () => {
     vi.mocked(useAuth).mockReturnValue({ user: null } as any)
     const { result } = renderHook(() => useArchivedChannels())

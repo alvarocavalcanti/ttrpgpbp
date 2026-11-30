@@ -101,6 +101,24 @@ describe('useRollHistory', () => {
     expect(result.current.rolls).toEqual([])
   })
 
+  it('recovers a failed read when refetched', async () => {
+    vi.mocked(supabase.rpc)
+      .mockResolvedValueOnce({ data: null, error: new Error('DB error') } as any)
+      .mockResolvedValueOnce({ data: [validRoll()], error: null } as any)
+    mockChannel()
+
+    const { result } = renderHook(() => useRollHistory('c1'))
+    await waitFor(() => expect(result.current.error).toBe('Failed to load roll history.'))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.rolls).toHaveLength(1)
+    })
+    expect(supabase.rpc).toHaveBeenCalledTimes(2)
+  })
+
   it('skips a malformed realtime INSERT row instead of crashing', async () => {
     vi.mocked(supabase.rpc).mockResolvedValue({ data: [], error: null } as any)
     const onMock = vi.fn()

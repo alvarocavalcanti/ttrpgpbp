@@ -70,6 +70,31 @@ describe('useAdminData', () => {
     expect(result.current.users).toEqual([])
   })
 
+  it('recovers a failed load when refetched', async () => {
+    let userAttempts = 0
+    vi.mocked(supabase.rpc).mockImplementation(((fn: string) => {
+      if (fn === 'admin_list_users') {
+        userAttempts += 1
+        if (userAttempts === 1) return Promise.resolve({ data: null, error: new Error('DB down') })
+        return Promise.resolve({ data: [{ ...baseUser }], error: null })
+      }
+      if (fn === 'admin_list_channels') return Promise.resolve({ data: [], error: null })
+      if (fn === 'admin_list_abuse_reports') return Promise.resolve({ data: [], error: null })
+      return Promise.resolve({ data: 0, error: null })
+    }) as any)
+
+    const { result } = renderHook(() => useAdminData(true))
+    await waitFor(() => expect(result.current.error).toBe('Failed to load admin data.'))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.users).toEqual([{ ...baseUser }])
+      expect(result.current.loading).toBe(false)
+    })
+  })
+
   it('does not fetch when not a server admin', () => {
     renderHook(() => useAdminData(false))
     expect(supabase.rpc).not.toHaveBeenCalled()

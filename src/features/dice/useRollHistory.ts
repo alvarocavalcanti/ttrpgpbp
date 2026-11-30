@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { z } from 'zod'
 import { subscribeWithRetry } from '../../lib/realtime'
@@ -52,6 +52,17 @@ export function useRollHistory(channelId: string) {
   const [rolls, setRolls] = useState<DiceRoll[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumped by refetch() to re-run the read and the subscription together.
+  // Re-running the effect is deliberate: its cleanup already stops realtime,
+  // and the alternative (a shared fetch callback) would have to replicate the
+  // mounted-guard that keeps a stale channel's rows out of the new one.
+  const [refetchKey, setRefetchKey] = useState(0)
+
+  const refetch = useCallback(() => {
+    setError(null)
+    setLoading(true)
+    setRefetchKey(key => key + 1)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -167,7 +178,7 @@ export function useRollHistory(channelId: string) {
       stopRealtime()
       void supabase.removeChannel(realtimeChannel)
     }
-  }, [channelId])
+  }, [channelId, refetchKey])
 
-  return { rolls, loading, error }
+  return { rolls, loading, error, refetch }
 }

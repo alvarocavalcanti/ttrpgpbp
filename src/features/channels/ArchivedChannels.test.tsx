@@ -22,6 +22,7 @@ vi.mock('./useArchivedChannels', () => ({
 }))
 
 const mockRestoreChannel = vi.fn()
+const mockRefetch = vi.fn()
 
 const mockHook = ({ archivedChannels = [], loading = false, error = null }:
   { archivedChannels?: any[], loading?: boolean, error?: string | null } = {}) => {
@@ -29,7 +30,8 @@ const mockHook = ({ archivedChannels = [], loading = false, error = null }:
     archivedChannels,
     loading,
     error,
-    restoreChannel: mockRestoreChannel
+    restoreChannel: mockRestoreChannel,
+    refetch: mockRefetch
   } as any)
 }
 
@@ -64,6 +66,34 @@ describe('ArchivedChannels', () => {
     await waitFor(() => {
       expect(screen.getByText('Failed to load archived channels.')).toBeInTheDocument()
     })
+  })
+
+  it('offers a Retry and hides the empty state when the initial fetch failed', async () => {
+    vi.mocked(useAuth).mockReturnValue({ user: { id: 'u1' } } as any)
+    mockHook({ error: 'Failed to load archived channels.' })
+
+    render(<ArchivedChannels />, { wrapper: MemoryRouter })
+
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+    expect(screen.queryByText('No archived channels found.')).not.toBeInTheDocument()
+
+    fireEvent.click(retry)
+    expect(mockRefetch).toHaveBeenCalled()
+  })
+
+  it('keeps loaded rows and the banner when a restore fails', async () => {
+    vi.mocked(useAuth).mockReturnValue({ user: { id: 'u1' } } as any)
+    mockHook({
+      archivedChannels: [{ id: '1', name: 'Archived', created_at: '2023-01-01' }],
+      error: 'Failed to restore channel.'
+    })
+
+    render(<ArchivedChannels />, { wrapper: MemoryRouter })
+
+    expect(await screen.findByText('Archived')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to restore channel.')
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeInTheDocument()
   })
 
   it('handles restore', async () => {

@@ -19,6 +19,7 @@ describe('NotificationSettings', () => {
   const mockSubscribe = vi.fn()
   const mockUnsubscribe = vi.fn()
   const mockSendTestNotification = vi.fn()
+  const mockRefetch = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -30,6 +31,7 @@ describe('NotificationSettings', () => {
       preferences: { push_enabled: true, badge_enabled: true } as any,
       loading: false,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -45,6 +47,7 @@ describe('NotificationSettings', () => {
       preferences: { push_enabled: true, badge_enabled: true } as any,
       loading: false,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -157,6 +160,7 @@ describe('NotificationSettings', () => {
       preferences: { push_enabled: true, badge_enabled: true } as any,
       loading: false,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -176,6 +180,7 @@ describe('NotificationSettings', () => {
       preferences: { push_enabled: true, badge_enabled: true } as any,
       loading: false,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -196,6 +201,7 @@ describe('NotificationSettings', () => {
       preferences: { push_enabled: true, badge_enabled: true } as any,
       loading: false,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -208,14 +214,14 @@ describe('NotificationSettings', () => {
     expect(screen.getByLabelText('Send me Push Notifications')).toBeDisabled()
   })
 
-  it('shows the loading skeleton until preferences arrive', () => {
-    vi.mocked(usePushNotifications).mockReturnValue({
+  it('shows the loading skeleton until preferences arrive', () => {    vi.mocked(usePushNotifications).mockReturnValue({
       isConfigured: true, isSupported: true, needsInstall: false,
       permission: 'granted',
       isSubscribed: false,
       preferences: null,
       loading: true,
       error: null,
+      refetch: mockRefetch,
       subscribeToPush: mockSubscribe,
       unsubscribeFromPush: mockUnsubscribe,
       sendTestNotification: mockSendTestNotification,
@@ -226,5 +232,56 @@ describe('NotificationSettings', () => {
 
     expect(screen.queryByLabelText('Send me Push Notifications')).toBeNull()
     expect(container.querySelector('.animate-pulse')).not.toBeNull()
+  })
+
+  it('offers a Retry instead of default-value toggles when the settings never load', () => {
+    vi.mocked(usePushNotifications).mockReturnValue({
+      isConfigured: true, isSupported: true, needsInstall: false,
+      permission: 'granted',
+      isSubscribed: false,
+      preferences: null,
+      loading: false,
+      error: new Error('DB down'),
+      refetch: mockRefetch,
+      subscribeToPush: mockSubscribe,
+      unsubscribeFromPush: mockUnsubscribe,
+      sendTestNotification: mockSendTestNotification,
+      updatePreferences: mockUpdatePreferences
+    })
+
+    render(<NotificationSettings />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't load your notification settings/)
+    // Unloaded preferences must not render as unchecked (and persist `false`).
+    expect(screen.queryByLabelText('Send me Push Notifications')).toBeNull()
+    expect(screen.queryByLabelText('Show App Icon Badge')).toBeNull()
+
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+    fireEvent.click(retry)
+    expect(mockRefetch).toHaveBeenCalled()
+  })
+
+  it('keeps the settings usable and offers a Retry when only the device push state failed', () => {
+    vi.mocked(usePushNotifications).mockReturnValue({
+      isConfigured: true, isSupported: true, needsInstall: false,
+      permission: 'granted',
+      isSubscribed: false,
+      preferences: { push_enabled: true, badge_enabled: true } as any,
+      loading: false,
+      error: new Error('persist failed'),
+      refetch: mockRefetch,
+      subscribeToPush: mockSubscribe,
+      unsubscribeFromPush: mockUnsubscribe,
+      sendTestNotification: mockSendTestNotification,
+      updatePreferences: mockUpdatePreferences
+    })
+
+    render(<NotificationSettings />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't sync push notifications/)
+    expect(screen.getByLabelText('Send me Push Notifications')).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(mockRefetch).toHaveBeenCalled()
   })
 })
