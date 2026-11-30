@@ -602,10 +602,14 @@ export function AdminView() {
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
     e.preventDefault()
-    const i = ADMIN_TABS.findIndex(t => t.id === tab)
-    const next = e.key === 'ArrowRight' ? (i + 1) % ADMIN_TABS.length
-      : e.key === 'ArrowLeft' ? (i - 1 + ADMIN_TABS.length) % ADMIN_TABS.length
-      : e.key === 'Home' ? 0 : ADMIN_TABS.length - 1
+    // From the focused tab, not `tab`: the URL mirror can move the selection
+    // while focus stays on the tab the user is on (Back after a tab click).
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'))
+    const current = tabs.findIndex(t => t === document.activeElement)
+    if (current === -1) return
+    const next = e.key === 'ArrowRight' ? (current + 1) % tabs.length
+      : e.key === 'ArrowLeft' ? (current - 1 + tabs.length) % tabs.length
+      : e.key === 'Home' ? 0 : tabs.length - 1
     selectTab(ADMIN_TABS[next].id)
   }
 

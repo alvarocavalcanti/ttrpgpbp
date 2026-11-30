@@ -1968,6 +1968,14 @@ describe('AdminView tab strip (#852)', () => {
 
   const renderAdmin = () => render(<MemoryRouter><AdminView /></MemoryRouter>)
 
+  // Arrow keys only reach the strip when a tab has focus, and the handler
+  // measures the move from the focused tab.
+  const press = (name: string, key: string) => {
+    const tab = screen.getByRole('tab', { name })
+    tab.focus()
+    fireEvent.keyDown(tab, { key })
+  }
+
   it('exposes a tablist with one roving stop and labelled panels', async () => {
     renderAdmin()
     await screen.findByText('Alice')
@@ -1984,15 +1992,15 @@ describe('AdminView tab strip (#852)', () => {
     renderAdmin()
     await screen.findByText('Alice')
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'ArrowRight' })
+    press('Users', 'ArrowRight')
     const channelsTab = screen.getByRole('tab', { name: 'Channels' })
     expect(channelsTab).toHaveAttribute('aria-selected', 'true')
     expect(channelsTab).toHaveFocus()
 
-    fireEvent.keyDown(channelsTab, { key: 'ArrowLeft' })
+    press('Channels', 'ArrowLeft')
     expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'ArrowLeft' })
+    press('Users', 'ArrowLeft')
     expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
   })
 
@@ -2000,10 +2008,10 @@ describe('AdminView tab strip (#852)', () => {
     renderAdmin()
     await screen.findByText('Alice')
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'End' })
+    press('Users', 'End')
     expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Settings' }), { key: 'Home' })
+    press('Settings', 'Home')
     expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
   })
 

@@ -263,10 +263,15 @@ export function Lobby() {
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
     e.preventDefault()
-    const i = TABS.findIndex(t => t.id === activeTab)
-    const next = e.key === 'ArrowRight' ? (i + 1) % TABS.length
-      : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length
-      : e.key === 'Home' ? 0 : TABS.length - 1
+    // Travel from the focused tab, not the selected one: the channel-less
+    // fallback can move the selection while focus stays on the tab the user is
+    // already on, and arrows must still move from where they are (#852 review).
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'))
+    const current = tabs.findIndex(t => t === document.activeElement)
+    if (current === -1) return
+    const next = e.key === 'ArrowRight' ? (current + 1) % tabs.length
+      : e.key === 'ArrowLeft' ? (current - 1 + tabs.length) % tabs.length
+      : e.key === 'Home' ? 0 : tabs.length - 1
     selectTab(TABS[next].id)
   }
 

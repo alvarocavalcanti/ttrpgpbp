@@ -1389,6 +1389,14 @@ describe('Lobby', () => {
 
     // #852: the strip is a WAI-ARIA tablist with roving focus.
     describe('tab strip', () => {
+      // Arrow keys only reach the strip when a tab has focus, and the handler
+      // measures the move from the focused tab.
+      const press = (name: string, key: string) => {
+        const tab = screen.getByRole('tab', { name })
+        tab.focus()
+        fireEvent.keyDown(tab, { key })
+      }
+
       it('exposes a tablist with one roving stop', () => {
         withMyChannels(oneChannel)
         render(<Lobby />, { wrapper: MemoryRouter })
@@ -1421,15 +1429,15 @@ describe('Lobby', () => {
         withMyChannels(oneChannel)
         render(<Lobby />, { wrapper: MemoryRouter })
 
-        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'ArrowRight' })
+        press('My Games', 'ArrowRight')
         const discover = screen.getByRole('tab', { name: 'Discover' })
         expect(discover).toHaveAttribute('aria-selected', 'true')
         expect(discover).toHaveFocus()
 
-        fireEvent.keyDown(discover, { key: 'ArrowRight' })
+        press('Discover', 'ArrowRight')
         expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
 
-        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'ArrowLeft' })
+        press('My Games', 'ArrowLeft')
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
       })
 
@@ -1437,10 +1445,10 @@ describe('Lobby', () => {
         withMyChannels(oneChannel)
         render(<Lobby />, { wrapper: MemoryRouter })
 
-        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'End' })
+        press('My Games', 'End')
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
 
-        fireEvent.keyDown(screen.getByRole('tab', { name: 'Discover' }), { key: 'Home' })
+        press('Discover', 'Home')
         expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
       })
 
@@ -1451,6 +1459,29 @@ describe('Lobby', () => {
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('tabIndex', '0')
         expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('tabIndex', '-1')
+      })
+
+      it('moves arrows from the focused tab when the fallback changes the selection', () => {
+        // Tabbing into the strip while My Games loads, then the load settling
+        // empty: the selection jumps to Discover but focus stays on My Games.
+        vi.mocked(useChannels).mockReturnValue({ myChannels: [], loading: true, error: null, refetch: vi.fn() } as any)
+        const { rerender } = render(<Lobby />, { wrapper: MemoryRouter })
+
+        const myGames = screen.getByRole('tab', { name: 'My Games' })
+        myGames.focus()
+
+        vi.mocked(useChannels).mockReturnValue({ myChannels: [], loading: false, error: null, refetch: vi.fn() } as any)
+        rerender(<Lobby />)
+
+        const discover = screen.getByRole('tab', { name: 'Discover' })
+        expect(discover).toHaveAttribute('aria-selected', 'true')
+        expect(myGames).toHaveFocus()
+
+        // From where the user is, not from the selection: ArrowRight must land
+        // on Discover, not re-select My Games.
+        fireEvent.keyDown(myGames, { key: 'ArrowRight' })
+        expect(discover).toHaveAttribute('aria-selected', 'true')
+        expect(discover).toHaveFocus()
       })
     })
   })

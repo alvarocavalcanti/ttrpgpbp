@@ -73,6 +73,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - Content is not cleared while revalidating; a failed refresh keeps the previous data — together with its error and Retry, never silently stale.
 - An error field shared by two failure kinds (device sync vs preference save) is cleared only by the action that fixes it; an unrelated successful action must not hide it.
 - A `tabpanel` whose content may have no focusable element needs `tabIndex={0}`, or its empty-state message is unreachable by keyboard.
+- A roving-tabindex handler computes the next tab from the focused element, not the selected one: a derived default (an empty-list fallback, a URL mirror) can move the selection while focus stays on the tab the user is on.
 
 ## 6. Claims match behavior
 
