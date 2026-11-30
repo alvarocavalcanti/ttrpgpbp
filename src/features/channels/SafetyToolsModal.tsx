@@ -14,7 +14,7 @@ export function SafetyToolsModal({ channelId, safetyToolsUrl, isGM, onClose }: S
   const dialogRef = useRef<HTMLDivElement>(null)
   useEscapeToClose(onClose)
   useFocusTrap(dialogRef)
-  const { safetyTools, loading } = useSafetyTools(channelId)
+  const { safetyTools, loading, error, refetch } = useSafetyTools(channelId)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-600 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-80">
@@ -52,6 +52,19 @@ export function SafetyToolsModal({ channelId, safetyToolsUrl, isGM, onClose }: S
           <div className="animate-pulse space-y-4 py-1">
             <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
             <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
+          </div>
+        ) : error ? (
+          <div className="space-y-3" role="alert">
+            <p className="text-sm text-red-600 dark:text-red-400">
+              Couldn't load the safety tools for this game.
+            </p>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <div className="space-y-6">

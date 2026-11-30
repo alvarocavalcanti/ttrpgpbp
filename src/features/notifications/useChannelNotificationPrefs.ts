@@ -22,6 +22,14 @@ export function useChannelNotificationPrefs(channelId: string | undefined, myMem
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<Error | null>(null)
+  // Bumped by refetch() to re-run the read (error-state Retry).
+  const [refetchKey, setRefetchKey] = useState(0)
+
+  const refetch = useCallback(() => {
+    setError(null)
+    setLoading(true)
+    setRefetchKey(key => key + 1)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -62,7 +70,7 @@ export function useChannelNotificationPrefs(channelId: string | undefined, myMem
     fetchPrefs()
 
     return () => { mounted = false }
-  }, [channelId, user?.id])
+  }, [channelId, user?.id, refetchKey])
 
   const updatePrefs = useCallback(async (updates: Partial<ChannelNotificationPrefs>) => {
     if (!channelId || !user || !myMemberId) throw new Error('Not a channel member')
@@ -81,5 +89,5 @@ export function useChannelNotificationPrefs(channelId: string | undefined, myMem
     }
   }, [channelId, user, myMemberId])
 
-  return { prefs, loading, saving, error, updatePrefs }
+  return { prefs, loading, saving, error, refetch, updatePrefs }
 }

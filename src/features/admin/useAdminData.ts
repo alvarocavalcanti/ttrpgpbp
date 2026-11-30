@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { z } from 'zod'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/useAuth'
@@ -117,6 +117,14 @@ export function useAdminData(isServerAdmin: boolean) {
   const [storageBytes, setStorageBytes] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumped by refetch() to re-run every admin RPC (error-state Retry).
+  const [refetchKey, setRefetchKey] = useState(0)
+
+  const refetch = useCallback(() => {
+    setError(null)
+    setLoading(true)
+    setRefetchKey(key => key + 1)
+  }, [])
 
   useEffect(() => {
     if (!isServerAdmin) return
@@ -184,7 +192,7 @@ export function useAdminData(isServerAdmin: boolean) {
 
     fetchData()
     return () => { mounted = false }
-  }, [isServerAdmin])
+  }, [isServerAdmin, refetchKey])
 
   // Suspends/un-suspends a user; on success the list is updated in place.
   // A rejected RPC promise must flow through the same error contract as a
@@ -340,5 +348,5 @@ export function useAdminData(isServerAdmin: boolean) {
     return entries
   }
 
-  return { users, channels, reports, newUsers, newChannels, storageBytes, loading, error, suspendUser, claimChannel, resolveReport, takedownChannel, restoreChannelListing, upsertSettings, getUserHistory, readMessage, listUserMessages }
+  return { users, channels, reports, newUsers, newChannels, storageBytes, loading, error, refetch, suspendUser, claimChannel, resolveReport, takedownChannel, restoreChannelListing, upsertSettings, getUserHistory, readMessage, listUserMessages }
 }

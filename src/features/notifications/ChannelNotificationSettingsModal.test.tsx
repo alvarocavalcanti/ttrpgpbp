@@ -52,12 +52,34 @@ describe('ChannelNotificationSettingsModal', () => {
       loading: false,
       saving: false,
       error: new Error('DB down'),
+      refetch: vi.fn(),
       updatePrefs: vi.fn()
     } as any)
 
     render(<ChannelNotificationSettingsModal channelId="c1" myMemberId="m1" onClose={vi.fn()} />)
-    expect(screen.getByRole('alert')).toHaveTextContent(/Failed to load notification settings/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't load these notification settings/)
     expect(screen.queryByLabelText('All new messages')).not.toBeInTheDocument()
+  })
+
+  it('offers a Retry in the error state instead of telling the user to reopen', () => {
+    const refetch = vi.fn()
+    vi.mocked(useChannelNotificationPrefs).mockReturnValue({
+      prefs: { notify_all_messages: true, notify_gm_messages: true, notify_turn: true },
+      loading: false,
+      saving: false,
+      error: new Error('DB down'),
+      refetch,
+      updatePrefs: vi.fn()
+    } as any)
+
+    render(<ChannelNotificationSettingsModal channelId="c1" myMemberId="m1" onClose={vi.fn()} />)
+
+    expect(screen.queryByText(/Close and reopen/)).not.toBeInTheDocument()
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+
+    fireEvent.click(retry)
+    expect(refetch).toHaveBeenCalled()
   })
 
   it('saves pref changes on toggle', () => {

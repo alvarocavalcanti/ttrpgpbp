@@ -36,7 +36,7 @@ export function RollHistoryModal({ channelId, onClose }: RollHistoryModalProps) 
   const dialogRef = useRef<HTMLDivElement>(null)
   useEscapeToClose(onClose)
   useFocusTrap(dialogRef)
-  const { rolls, loading, error } = useRollHistory(channelId)
+  const { rolls, loading, error, refetch } = useRollHistory(channelId)
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-4" aria-labelledby="modal-title" role="dialog" aria-modal="true">
@@ -60,8 +60,19 @@ export function RollHistoryModal({ channelId, onClose }: RollHistoryModalProps) 
               <div className="flex justify-center py-8">
                 <svg className="animate-spin h-8 w-8 text-indigo-600 dark:text-indigo-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
               </div>
-            ) : error ? (
-              <p className="text-center text-red-600 dark:text-red-400 py-8" role="alert">{error}</p>
+            ) : error && rolls.length === 0 ? (
+              // Only a failed first load replaces the pane. A background
+              // refresh failure leaves the rolls the player was reading.
+              <div className="flex flex-col items-center gap-2 py-8" role="alert">
+                <p className="text-center text-red-600 dark:text-red-400">{error}</p>
+                <button
+                  type="button"
+                  onClick={refetch}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  Retry
+                </button>
+              </div>
             ) : rolls.length === 0 ? (
               <p className="text-center text-gray-500 dark:text-gray-400 py-8">No dice rolls yet.</p>
             ) : (

@@ -57,4 +57,27 @@ describe('SafetyToolsModal', () => {
     fireEvent.click(screen.getByRole('dialog').previousElementSibling!)
     expect(mockOnClose).toHaveBeenCalled()
   })
+
+  it('offers a Retry instead of claiming no safety tools are set when the read fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const mockMaybeSingle = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
+      .mockResolvedValueOnce({ data: { channel_id: 'c1', lines: 'no gore', veils: null }, error: null })
+    vi.mocked(supabase.from).mockReturnValue({ select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle }) }) } as any)
+
+    render(<SafetyToolsModal channelId="c1" safetyToolsUrl={null} isGM={false} onClose={vi.fn()} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't load the safety tools/)
+    expect(screen.queryByText(/No Lines set/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/No Veils set/)).not.toBeInTheDocument()
+
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry.className).toContain('min-h-11')
+
+    fireEvent.click(retry)
+
+    await waitFor(() => expect(screen.getByText(/no gore/)).toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(mockMaybeSingle).toHaveBeenCalledTimes(2)
+  })
 })

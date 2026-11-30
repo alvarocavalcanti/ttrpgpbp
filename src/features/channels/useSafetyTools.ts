@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../types/database'
 
@@ -15,6 +15,15 @@ export function useSafetyTools(channelId: string | undefined, enabled = true) {
   const [safetyTools, setSafetyTools] = useState<SafetyTools | null>(null)
   const [loading, setLoading] = useState(enabled)
   const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // Bumped by refetch() to re-run the read (error-state Retry).
+  const [refetchKey, setRefetchKey] = useState(0)
+
+  const refetch = useCallback(() => {
+    setError(null)
+    setLoading(true)
+    setRefetchKey(key => key + 1)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -27,6 +36,7 @@ export function useSafetyTools(channelId: string | undefined, enabled = true) {
     // stale `loaded`) would report a settled read for data it never read.
     setSafetyTools(null)
     setLoaded(false)
+    setError(null)
     setLoading(true)
 
     async function fetchSafetyTools() {
@@ -37,6 +47,7 @@ export function useSafetyTools(channelId: string | undefined, enabled = true) {
         .maybeSingle()
       if (error) {
         console.error('Failed to fetch safety tools:', error)
+        if (mounted) setError('Failed to load safety tools.')
       } else if (mounted) {
         setSafetyTools(data)
         setLoaded(true)
@@ -46,7 +57,7 @@ export function useSafetyTools(channelId: string | undefined, enabled = true) {
 
     fetchSafetyTools()
     return () => { mounted = false }
-  }, [channelId, enabled])
+  }, [channelId, enabled, refetchKey])
 
-  return { safetyTools, loading, loaded }
+  return { safetyTools, loading, loaded, error, refetch }
 }

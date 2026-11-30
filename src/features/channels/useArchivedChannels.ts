@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/useAuth'
 import type { Database } from '../../types/database'
@@ -12,6 +12,14 @@ export function useArchivedChannels() {
   const [archivedChannels, setArchivedChannels] = useState<Channel[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumped by refetch() to re-run the read (error-state Retry).
+  const [refetchKey, setRefetchKey] = useState(0)
+
+  const refetch = useCallback(() => {
+    setError(null)
+    setLoading(true)
+    setRefetchKey(key => key + 1)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -50,7 +58,7 @@ export function useArchivedChannels() {
     }
     fetchArchived()
     return () => { mounted = false }
-  }, [user])
+  }, [user, refetchKey])
 
   const restoreChannel = async (id: string): Promise<boolean> => {
     setError(null)
@@ -70,5 +78,5 @@ export function useArchivedChannels() {
     }
   }
 
-  return { archivedChannels, loading, error, restoreChannel }
+  return { archivedChannels, loading, error, restoreChannel, refetch }
 }

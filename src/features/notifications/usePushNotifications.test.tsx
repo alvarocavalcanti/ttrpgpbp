@@ -89,6 +89,35 @@ describe('usePushNotifications', () => {
     })
   })
 
+  it('recovers a failed read when refetched', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    vi.mocked(supabase.from).mockImplementationOnce(() => {
+      throw new Error('Unexpected DB Error')
+    }).mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { push_enabled: true, badge_enabled: true },
+            error: null
+          })
+        })
+      }),
+      upsert: vi.fn().mockResolvedValue({ error: null })
+    } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.preferences?.push_enabled).toBe(true)
+      expect(result.current.loading).toBe(false)
+    })
+  })
+
   it('handles subscription failure when permission denied', async () => {
     vi.stubGlobal('Notification', {
       permission: 'default',
@@ -114,6 +143,24 @@ describe('usePushNotifications', () => {
       expect(result.current.isSupported).toBe(true)
       expect(result.current.preferences?.badge_enabled).toBe(false)
     })
+  })
+
+  it('clears the error once a push action succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    // First read fails; the subscribe that follows succeeds.
+    vi.mocked(supabase.from)
+      .mockImplementationOnce(() => { throw new Error('Unexpected DB Error') })
+      .mockReturnValue({ upsert: vi.fn().mockResolvedValue({ error: null }) } as any)
+
+    const { result } = renderHook(() => usePushNotifications())
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+
+    await act(async () => {
+      await result.current.subscribeToPush()
+    })
+
+    expect(result.current.isSubscribed).toBe(true)
+    expect(result.current.error).toBeNull()
   })
 
   it('handles subscribing to push', async () => {

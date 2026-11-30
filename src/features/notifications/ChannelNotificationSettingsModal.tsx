@@ -17,7 +17,7 @@ const TOGGLES = [
 ] as const
 
 export function ChannelNotificationSettingsModal({ channelId, myMemberId, onClose }: ChannelNotificationSettingsModalProps) {
-  const { prefs, loading, saving, error, updatePrefs } = useChannelNotificationPrefs(channelId, myMemberId)
+  const { prefs, loading, saving, error, refetch, updatePrefs } = useChannelNotificationPrefs(channelId, myMemberId)
   const { isSupported, isConfigured, needsInstall } = usePushNotifications()
   const dialogRef = useRef<HTMLDivElement>(null)
   useEscapeToClose(onClose)
@@ -46,8 +46,15 @@ export function ChannelNotificationSettingsModal({ channelId, myMemberId, onClos
         </div>
 
         {error ? (
-          <div className="py-4" role="alert">
-            <p className="text-sm text-red-700 dark:text-red-400">Failed to load notification settings. Close and reopen to try again.</p>
+          <div className="py-4 space-y-3" role="alert">
+            <p className="text-sm text-red-700 dark:text-red-400">Couldn't load these notification settings.</p>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Retry
+            </button>
           </div>
         ) : loading ? (
           <div className="animate-pulse space-y-4 py-1">

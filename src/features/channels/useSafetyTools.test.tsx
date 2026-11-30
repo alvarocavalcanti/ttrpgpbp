@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useSafetyTools } from './useSafetyTools'
 import { supabase } from '../../lib/supabase'
@@ -87,7 +87,30 @@ describe('useSafetyTools', () => {
       expect(result.current.loading).toBe(false)
       expect(result.current.safetyTools).toBeNull()
       expect(result.current.loaded).toBe(false)
+      expect(result.current.error).toBe('Failed to load safety tools.')
     })
     expect(console.error).toHaveBeenCalled()
+  })
+
+  it('recovers a failed read when refetched', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const mockMaybeSingle = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
+      .mockResolvedValueOnce({ data: { channel_id: 'c1', lines: 'no gore', veils: null }, error: null })
+    const mockEq = vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle })
+    vi.mocked(supabase.from).mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq }) } as any)
+
+    const { result } = renderHook(() => useSafetyTools('c1'))
+    await waitFor(() => expect(result.current.error).toBe('Failed to load safety tools.'))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.safetyTools?.lines).toBe('no gore')
+      expect(result.current.loaded).toBe(true)
+      expect(result.current.loading).toBe(false)
+    })
+    expect(mockMaybeSingle).toHaveBeenCalledTimes(2)
   })
 })

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-11-30
+
+### Fixed
+
+- **A broken screen now says so — and offers Retry** — when the Safety Tools panel, the roll history, your archived games, or your notification settings can't load, you get a clear message with a **Retry** button instead of a blank list that looks real. Safety Tools no longer tells you your table has no Lines or Veils just because the read failed, and a failed Restore in your archived games keeps the list you were looking at.
+- **The Server Admin console says when it couldn't load, and offers Retry** — instead of an error banner with empty tables underneath it. <!-- admin-only -->
+
 ## 2026-11-26
 
 ### Changed

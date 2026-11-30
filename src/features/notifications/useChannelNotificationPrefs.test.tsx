@@ -69,6 +69,30 @@ describe('useChannelNotificationPrefs', () => {
     })
   })
 
+  it('recovers a failed read when refetched', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const mockSingle = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
+      .mockResolvedValueOnce({
+        data: { notify_all_messages: false, notify_gm_messages: true, notify_turn: true },
+        error: null
+      })
+    const mockEqChannel = vi.fn().mockReturnValue({ single: mockSingle })
+    const mockEqUser = vi.fn().mockReturnValue({ eq: mockEqChannel })
+    vi.mocked(supabase.from).mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEqUser }) } as any)
+
+    const { result } = renderHook(() => useChannelNotificationPrefs('c1', 'm1'))
+    await waitFor(() => expect(result.current.error?.message).toBe('boom'))
+
+    act(() => { result.current.refetch() })
+
+    await waitFor(() => {
+      expect(result.current.error).toBeNull()
+      expect(result.current.prefs.notify_all_messages).toBe(false)
+      expect(result.current.loading).toBe(false)
+    })
+  })
+
   it('updates preferences', async () => {
     const mockSingle = vi.fn().mockResolvedValue({
       data: { notify_all_messages: true, notify_gm_messages: true, notify_turn: true },

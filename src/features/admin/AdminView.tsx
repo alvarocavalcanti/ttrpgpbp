@@ -205,7 +205,7 @@ export function AdminView() {
 
   const { isServerAdmin, loading: adminLoading } = useIsServerAdmin()
 
-  const { users, channels, reports, newUsers, newChannels, storageBytes, loading, error, suspendUser, claimChannel, resolveReport, takedownChannel, restoreChannelListing, upsertSettings, getUserHistory, readMessage, listUserMessages } = useAdminData(isServerAdmin)
+  const { users, channels, reports, newUsers, newChannels, storageBytes, loading, error, refetch, suspendUser, claimChannel, resolveReport, takedownChannel, restoreChannelListing, upsertSettings, getUserHistory, readMessage, listUserMessages } = useAdminData(isServerAdmin)
   // Issue #611: archived channels have their own fetch state so a
   // broken/late RPC degrades only this tab, never the whole console.
   const { archivedChannels, loading: archivedLoading, error: archivedError, refetch: refetchArchived } = useAdminArchivedChannels(isServerAdmin)
@@ -668,15 +668,20 @@ export function AdminView() {
         </nav>
       </div>
 
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-400 text-sm rounded-md border border-red-200 dark:border-red-800">
-          {error}
-        </div>
-      )}
-
       {loading || settingsLoading || imageSettingsLoading ? (
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
+        </div>
+      ) : error ? (
+        <div className="bg-white dark:bg-surface-800 shadow rounded-md p-6 text-center" role="alert">
+          <p className="text-sm text-red-700 dark:text-red-300 mb-4">{error}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="inline-flex min-h-11 items-center px-3 py-2 border border-surface-300 dark:border-surface-600 shadow-sm text-sm font-medium rounded-md text-surface-700 dark:text-surface-300 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <>

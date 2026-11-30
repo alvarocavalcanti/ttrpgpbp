@@ -51,6 +51,9 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
   const [messagesLoadingMore, setMessagesLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [showSuspendSheet, setShowSuspendSheet] = useState(false)
+  // Bumped by each section's Retry button to re-run its fetch.
+  const [historyReloadKey, setHistoryReloadKey] = useState(0)
+  const [messagesReloadKey, setMessagesReloadKey] = useState(0)
 
   useEffect(() => {
     let mounted = true
@@ -75,7 +78,7 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
         setHistoryLoading(false)
       })
     return () => { mounted = false }
-  }, [user.id, getUserHistory])
+  }, [user.id, getUserHistory, historyReloadKey])
 
   useEffect(() => {
     let mounted = true
@@ -102,7 +105,7 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
         setMessagesLoading(false)
       })
     return () => { mounted = false }
-  }, [user.id, listUserMessages])
+  }, [user.id, listUserMessages, messagesReloadKey])
 
   const blockedChannelCount = user.channels.filter(c => c.is_blocked).length
   const name = user.display_name?.trim() || user.email?.trim() || 'Unknown user'
@@ -220,7 +223,16 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 dark:border-primary-500"></div>
             </div>
           ) : historyError ? (
-            <p className="text-sm text-red-600 dark:text-red-400">{historyError}</p>
+            <div className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400" role="alert">
+              <span>{historyError}</span>
+              <button
+                type="button"
+                onClick={() => setHistoryReloadKey(key => key + 1)}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold hover:underline"
+              >
+                Retry
+              </button>
+            </div>
           ) : history.length === 0 ? (
             <p className="text-sm text-surface-500 dark:text-surface-400">No moderation history.</p>
           ) : (
@@ -246,7 +258,16 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 dark:border-primary-500"></div>
             </div>
           ) : messagesError ? (
-            <p className="text-sm text-red-600 dark:text-red-400">{messagesError}</p>
+            <div className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400" role="alert">
+              <span>{messagesError}</span>
+              <button
+                type="button"
+                onClick={() => setMessagesReloadKey(key => key + 1)}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold hover:underline"
+              >
+                Retry
+              </button>
+            </div>
           ) : messages.length === 0 ? (
             <p className="text-sm text-surface-500 dark:text-surface-400">No messages found.</p>
           ) : (
