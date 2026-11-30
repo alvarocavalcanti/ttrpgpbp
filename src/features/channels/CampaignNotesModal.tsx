@@ -51,7 +51,6 @@ export function CampaignNotesModal({
   onClose,
 }: CampaignNotesModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
-  useEscapeToClose(onClose)
   useFocusTrap(dialogRef)
   const { notes, loading, error, refetch, createNote, updateNote, deleteNote } = useChannelNotes(channelId)
 
@@ -64,10 +63,13 @@ export function CampaignNotesModal({
     initialScope === 'gm' && !isGM ? 'party' : initialScope,
   )
   const [drafts, setDrafts] = useState<Record<NoteScope, string>>({ character: '', party: '', gm: '' })
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; body: string; original: string } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ChannelNote | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [pendingScope, setPendingScope] = useState<NoteScope | null>(null)
+  const [pendingEdit, setPendingEdit] = useState<{ id: string; body: string; original: string } | null>(null)
 
   const memberNames = useMemo(
     () => new Map(members.map(m => [m.user_id, m.character_name])),
@@ -80,10 +82,51 @@ export function CampaignNotesModal({
   const visibleNotes = notes.filter(note => note.scope === activeScope)
   const draft = drafts[activeScope]
 
-  const selectScope = (scope: NoteScope) => {
+  // An inline edit counts as dirty only once its body differs from the body it
+  // started with. Comparing to the stored note instead would flag an untouched
+  // editor as dirty when another session updates the note underneath it.
+  const editingDirty = editing !== null && editing.body !== editing.original
+  // Per-scope new-note drafts survive tab switches (see applyScope), so only
+  // the inline edit and the composer drafts guard a close.
+  const isDirty = Object.values(drafts).some(value => value.trim() !== '') || editingDirty
+
+  const requestClose = () => {
+    if (saving) return
+    if (!isDirty) {
+      onClose()
+      return
+    }
+    setConfirmDiscard(true)
+  }
+  useEscapeToClose(requestClose)
+
+  // Switching scopes keeps an untouched edit: nothing typed is lost, so the
+  // switch stays one action. A changed body asks first.
+  const applyScope = (scope: NoteScope) => {
     setActiveScope(scope)
     setEditing(null)
     setActionError(null)
+    document.getElementById(`notes-tab-${scope}`)?.focus()
+  }
+
+  const selectScope = (scope: NoteScope) => {
+    if (scope === activeScope) return
+    if (editingDirty) {
+      setPendingScope(scope)
+      return
+    }
+    applyScope(scope)
+  }
+
+  // Opening another note's editor replaces the current one, so it gets the same
+  // guard as closing the window or switching tabs.
+  const startEditing = (note: ChannelNote) => {
+    const next = { id: note.id, body: note.body, original: note.body }
+    if (editingDirty) {
+      setPendingEdit(next)
+      return
+    }
+    setEditing(next)
   }
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -95,9 +138,8 @@ export function CampaignNotesModal({
     else if (event.key === 'End') next = visibleTabs.length - 1
     else return
     event.preventDefault()
-    const scope = visibleTabs[next].scope
-    selectScope(scope)
-    document.getElementById(`notes-tab-${scope}`)?.focus()
+    // applyScope moves focus; a guarded switch leaves it on the current tab.
+    selectScope(visibleTabs[next].scope)
   }
 
   const handleCreate = async () => {
@@ -138,9 +180,10 @@ export function CampaignNotesModal({
     <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Campaign Notes">
       <div className="flex min-h-full items-center justify-center p-4">
         <div
+          data-testid="notes-backdrop"
           className="fixed inset-0 bg-surface-600 bg-opacity-75 dark:bg-surface-900 dark:bg-opacity-80"
           aria-hidden="true"
-          onClick={onClose}
+          onClick={requestClose}
         ></div>
         <div
           ref={dialogRef}
@@ -150,7 +193,7 @@ export function CampaignNotesModal({
             <h3 className="text-lg font-bold text-surface-900 dark:text-surface-100">Campaign Notes</h3>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Close notes"
               className="rounded-md p-1 text-surface-400 hover:text-surface-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-surface-400 dark:hover:text-surface-300"
             >
@@ -291,7 +334,7 @@ export function CampaignNotesModal({
                           <textarea
                             id={`note-edit-${note.id}`}
                             value={editing.body}
-                            onChange={event => setEditing({ id: note.id, body: event.target.value })}
+                            onChange={event => setEditing(prev => (prev ? { ...prev, body: event.target.value } : prev))}
                             maxLength={MAX_NOTE_LENGTH}
                             rows={4}
                             className="w-full rounded-md border border-surface-300 bg-white px-3 py-2 text-sm text-surface-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-surface-600 dark:bg-surface-700 dark:text-surface-100"
@@ -321,7 +364,7 @@ export function CampaignNotesModal({
                             <div className="mt-2 flex justify-end gap-3">
                               <button
                                 type="button"
-                                onClick={() => setEditing({ id: note.id, body: note.body })}
+                                onClick={() => startEditing(note)}
                                 className="text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
                               >
                                 Edit
@@ -351,6 +394,47 @@ export function CampaignNotesModal({
               confirmLabel="Delete note"
               onConfirm={handleDelete}
               onClose={() => setPendingDelete(null)}
+            />
+          )}
+
+          {confirmDiscard && (
+            <ConfirmDialog
+              title="Discard changes?"
+              description="Your unsaved notes will be lost."
+              confirmLabel="Discard"
+              onConfirm={() => {
+                setConfirmDiscard(false)
+                onClose()
+              }}
+              onClose={() => setConfirmDiscard(false)}
+            />
+          )}
+
+          {pendingScope && (
+            <ConfirmDialog
+              title="Discard this edit?"
+              description="Your changes to this note will be lost."
+              confirmLabel="Discard"
+              onConfirm={() => {
+                const scope = pendingScope
+                setPendingScope(null)
+                applyScope(scope)
+              }}
+              onClose={() => setPendingScope(null)}
+            />
+          )}
+
+          {pendingEdit && (
+            <ConfirmDialog
+              title="Discard this edit?"
+              description="Your changes to this note will be lost."
+              confirmLabel="Discard"
+              onConfirm={() => {
+                const next = pendingEdit
+                setPendingEdit(null)
+                setEditing(next)
+              }}
+              onClose={() => setPendingEdit(null)}
             />
           )}
         </div>

@@ -67,7 +67,7 @@ export function GameDetailPage() {
               Open the app
             </Link>
             <div className="mt-2">
-              <PublicListingDetail channelId={channelId} gameSystem={null} />
+              <PublicListingDetail key={channelId} channelId={channelId} gameSystem={null} />
             </div>
           </div>
         ) : loading || pendingAnon ? (
