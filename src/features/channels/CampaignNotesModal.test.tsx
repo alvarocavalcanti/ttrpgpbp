@@ -309,6 +309,34 @@ describe('CampaignNotesModal', () => {
       expect(screen.getByLabelText('New note')).toHaveValue('party draft')
     })
 
+    it('does not mark an untouched editor dirty when the note changes elsewhere', () => {
+      const onClose = vi.fn()
+      mockNotes()
+      const props = {
+        channelId: 'c1',
+        initialScope: 'party' as const,
+        isGM: false,
+        readOnly: false,
+        members,
+        myUserId: 'u1',
+        onClose,
+      }
+      const { rerender } = render(<CampaignNotesModal {...props} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+      // Another session saves a new body while this editor is untouched.
+      mockNotes({ notes: [note({ body: 'shared clue, revised' })] })
+      rerender(<CampaignNotesModal {...props} />)
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Character Notes' }))
+      expect(tabDiscard()).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close notes' }))
+      expect(closeDiscard()).not.toBeInTheDocument()
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
     it('keeps a guarded arrow-key switch on the current tab', () => {
       renderModal()
       fireEvent.click(screen.getByRole('button', { name: 'Edit' }))

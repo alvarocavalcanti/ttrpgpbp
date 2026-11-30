@@ -63,7 +63,7 @@ export function CampaignNotesModal({
     initialScope === 'gm' && !isGM ? 'party' : initialScope,
   )
   const [drafts, setDrafts] = useState<Record<NoteScope, string>>({ character: '', party: '', gm: '' })
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; body: string; original: string } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ChannelNote | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -81,13 +81,10 @@ export function CampaignNotesModal({
   const visibleNotes = notes.filter(note => note.scope === activeScope)
   const draft = drafts[activeScope]
 
-  // An inline edit counts as dirty only once its body differs from the stored
-  // note. If the note vanished (realtime delete) the fallback compares the body
-  // to itself, so a dead edit never blocks navigation.
-  const editingOriginal = editing
-    ? notes.find(note => note.id === editing.id)?.body ?? editing.body
-    : null
-  const editingDirty = editing !== null && editing.body !== editingOriginal
+  // An inline edit counts as dirty only once its body differs from the body it
+  // started with. Comparing to the stored note instead would flag an untouched
+  // editor as dirty when another session updates the note underneath it.
+  const editingDirty = editing !== null && editing.body !== editing.original
   // Per-scope new-note drafts survive tab switches (see applyScope), so only
   // the inline edit and the composer drafts guard a close.
   const isDirty = Object.values(drafts).some(value => value.trim() !== '') || editingDirty
@@ -325,7 +322,7 @@ export function CampaignNotesModal({
                           <textarea
                             id={`note-edit-${note.id}`}
                             value={editing.body}
-                            onChange={event => setEditing({ id: note.id, body: event.target.value })}
+                            onChange={event => setEditing(prev => (prev ? { ...prev, body: event.target.value } : prev))}
                             maxLength={MAX_NOTE_LENGTH}
                             rows={4}
                             className="w-full rounded-md border border-surface-300 bg-white px-3 py-2 text-sm text-surface-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-surface-600 dark:bg-surface-700 dark:text-surface-100"
@@ -355,7 +352,7 @@ export function CampaignNotesModal({
                             <div className="mt-2 flex justify-end gap-3">
                               <button
                                 type="button"
-                                onClick={() => setEditing({ id: note.id, body: note.body })}
+                                onClick={() => setEditing({ id: note.id, body: note.body, original: note.body })}
                                 className="text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
                               >
                                 Edit
