@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/useAuth'
 import {
@@ -33,6 +33,9 @@ export function usePushNotifications() {
   // Bumped by refetch() to re-run the preference read and the subscription
   // reconcile together (error-state Retry).
   const [refetchKey, setRefetchKey] = useState(0)
+  // Counts completed preference saves: a read that started before one landed
+  // must not overwrite its result.
+  const saveSeqRef = useRef(0)
 
   const refetch = useCallback(() => {
     setError(null)
@@ -93,6 +96,11 @@ export function usePushNotifications() {
     }
 
     async function fetchPrefsAndSub() {
+      // Any save that lands while this read is in flight is newer than what
+      // the read returns; applying the read anyway would restore the value the
+      // player just changed (and the next toggle's payload would persist it).
+      const readSeq = saveSeqRef.current
+      const readIsCurrent = () => mounted && saveSeqRef.current === readSeq
       try {
         // Fetch preferences
         const { data: prefData, error: prefError } = await supabase
@@ -104,9 +112,9 @@ export function usePushNotifications() {
         if (prefError && prefError.code !== 'PGRST116') {
           console.error('Error fetching preferences:', prefError)
           if (mounted) setError(prefError as unknown as Error)
-        } else if (prefData && mounted) {
+        } else if (prefData && readIsCurrent()) {
           setPreferences(prefData)
-        } else if (!prefData && mounted) {
+        } else if (!prefData && readIsCurrent()) {
           // Defaults if none
           setPreferences({
             id: 'temp',
@@ -274,8 +282,11 @@ export function usePushNotifications() {
       .single()
 
     if (error) throw error
+    // Newer than any read still in flight: its result must not overwrite this.
+    saveSeqRef.current += 1
     setPreferences(data)
-    setError(null)
+    // Deliberately does NOT clear `error`: a device-sync failure is only
+    // repaired by a subscription action or a refetch, not by saving a toggle.
   }
 
   const isConfigured = !!env.VITE_VAPID_PUBLIC_KEY

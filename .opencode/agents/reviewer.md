@@ -38,6 +38,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - If the room, user, channel, thread, draft, surface, or URL it started for changed while it was in flight, does the continuation still write state, error, loading, or cache? A `mountedRef` or ID match is not enough when A→B→A reuses the ID — it needs a generation/visit/identity token captured before the await and rechecked after.
 - Loading and error updates are scoped too: a superseded request's `finally` must not clear the current request's spinner, and its failure must not show an error on the current entity.
 - State owned by another entity must not be written: pagination errors, reply targets, drafts, unread holds, expanded rows.
+- A read that resolves after a write it started before must not overwrite it: capture the write sequence before the read and drop the result if a write landed meanwhile (a Retry re-read racing a pending save).
 
 ## 2. Tests that actually exercise the change
 
@@ -69,7 +70,8 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - A background refresh must not make an untouched editor look dirty: compare against a value snapshotted when editing began, not the live record.
 - Every path that replaces or drops an editor's state — close, tab switch, opening another row — runs the same dirty check; an untouched editor switches in one action.
 - A stateful per-entity component can outlive its entity when a route param changes: key it by id so a late async completion cannot clear the next entity's draft.
-- Content is not cleared while revalidating; a failed refresh keeps the previous data.
+- Content is not cleared while revalidating; a failed refresh keeps the previous data — together with its error and Retry, never silently stale.
+- An error field shared by two failure kinds (device sync vs preference save) is cleared only by the action that fixes it; an unrelated successful action must not hide it.
 
 ## 6. Claims match behavior
 

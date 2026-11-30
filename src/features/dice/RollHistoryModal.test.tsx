@@ -99,8 +99,10 @@ describe('RollHistoryModal', () => {
 
     render(<RollHistoryModal channelId="c1" onClose={vi.fn()} />)
 
+    // The rolls stay, and the failure keeps its own way forward above them.
     expect(screen.getByText('Hero')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load roll history.')
+    expect(screen.getByRole('button', { name: 'Retry' }).className).toContain('min-h-11')
   })
 
   it('offers a Retry that refetches when loading failed', () => {

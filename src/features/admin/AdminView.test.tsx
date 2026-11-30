@@ -793,6 +793,33 @@ describe('AdminView', () => {
     expect(screen.queryByText('No users found.')).not.toBeInTheDocument()
   })
 
+  it('keeps the independently loaded tabs usable when the admin data fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(supabase.rpc).mockImplementation(((fn: string) => {
+      if (fn === 'is_server_admin') return Promise.resolve({ data: true, error: null })
+      if (fn === 'admin_list_archived_channels') return Promise.resolve({ data: archived, error: null })
+      if (fn === 'admin_get_image_storage_bytes') return Promise.resolve({ data: 0, error: null })
+      return Promise.resolve({ data: null, error: new Error('DB down') })
+    }) as any)
+
+    render(<MemoryRouter><AdminView /></MemoryRouter>)
+
+    expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
+
+    const nav = () => within(screen.getByRole('navigation', { name: 'Admin sections' }))
+
+    switchToArchivedTab()
+    expect(await screen.findByText('Winter Archive')).toBeInTheDocument()
+
+    fireEvent.click(nav().getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByLabelText('Maximum Channels per user')).toBeInTheDocument()
+
+    // Back on a data tab, the error and its way forward are still there.
+    fireEvent.click(nav().getByRole('button', { name: 'Users' }))
+    expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
   it('retries the failed load and renders the data', async () => {
     let listUsersCalls = 0
     vi.mocked(supabase.rpc).mockImplementation(((fn: string) => {

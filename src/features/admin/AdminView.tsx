@@ -585,6 +585,11 @@ export function AdminView() {
     { id: 'private', label: 'Private' },
   ]
 
+  // A failed admin-data load must not take the console's independently loaded
+  // tabs down with it: Archived and Settings keep rendering, while the tabs
+  // that read this data show the error and its Retry instead.
+  const dataBlocked = Boolean(error) && tab !== 'archived' && tab !== 'settings'
+
   return (
     <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-7xl mx-auto py-8 px-4 md:px-6 lg:px-8">
       <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 mb-6">Server Admin</h2>
@@ -672,7 +677,7 @@ export function AdminView() {
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
         </div>
-      ) : error ? (
+      ) : dataBlocked ? (
         <div className="bg-white dark:bg-surface-800 shadow rounded-md p-6 text-center" role="alert">
           <p className="text-sm text-red-700 dark:text-red-300 mb-4">{error}</p>
           <button
