@@ -53,6 +53,15 @@ describe('Security Headers (public/_headers)', () => {
     expect(csp['img-src']).toContain('https://cdn.discordapp.com')
   })
 
+  it('allows the donation badge image origins on img-src', () => {
+    // The About page hotlinks both providers' official button images; without
+    // these hosts the browser blocks them (they render only in dev, where Vite
+    // does not apply _headers).
+    const csp = readCsp()
+    expect(csp['img-src']).toContain('https://cdn.buymeacoffee.com')
+    expect(csp['img-src']).toContain('https://storage.ko-fi.com')
+  })
+
   it('allows script execution for Vite module preload, theme script, and gtag.js', () => {
     const csp = readCsp()
     expect(csp['script-src']).toContain("'self'")

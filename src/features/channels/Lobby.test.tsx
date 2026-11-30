@@ -154,6 +154,48 @@ describe('Lobby', () => {
     expect(screen.getByText("You haven't joined any channels yet.")).toBeInTheDocument()
   })
 
+  it('shows the donation footer with the two support links', () => {
+    vi.mocked(useChannels).mockReturnValue({
+      myChannels: [],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    })
+
+    renderEmptyMyGames()
+    const footer = screen.getByText(/support its development/).closest('footer')!
+    expect(footer).toHaveTextContent('Role by Post is free and ad-free')
+
+    const buyMeACoffee = screen.getByRole('link', { name: 'Buy Me a Coffee' })
+    expect(buyMeACoffee).toHaveAttribute('href', 'https://www.buymeacoffee.com/alvarocavalcanti')
+    expect(buyMeACoffee).toHaveAttribute('target', '_blank')
+    expect(buyMeACoffee).toHaveAttribute('rel', 'noreferrer')
+
+    const koFi = screen.getByRole('link', { name: 'Ko-fi' })
+    expect(koFi).toHaveAttribute('href', 'https://ko-fi.com/O4O1WSP5B')
+    expect(koFi).toHaveAttribute('target', '_blank')
+    expect(koFi).toHaveAttribute('rel', 'noreferrer')
+  })
+
+  it('keeps the donation footer on the Discover tab', () => {
+    vi.mocked(useChannels).mockReturnValue({
+      myChannels: [],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/?tab=discover']}>
+        <Routes>
+          <Route path="/" element={<Lobby />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText(/support its development/).closest('footer')).not.toBeNull()
+  })
+
   it('fills remaining viewport space instead of hard-coding a fixed chrome height', () => {
     // Regression test for #396: the root used min-h-[calc(100vh-73px)], which
     // assumed the header + banners above <main> are exactly 73px tall. PWA
