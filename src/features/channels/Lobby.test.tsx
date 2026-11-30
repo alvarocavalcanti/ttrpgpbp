@@ -1399,6 +1399,8 @@ describe('Lobby', () => {
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'false')
         expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('tabIndex', '-1')
         expect(screen.getByRole('tabpanel', { name: 'My Games' })).toBeVisible()
+        // Empty-panel focus stop: the list can have nothing focusable in it.
+        expect(screen.getByRole('tabpanel', { name: 'My Games' })).toHaveAttribute('tabindex', '0')
       })
 
       it('wires each tab to its panel', () => {

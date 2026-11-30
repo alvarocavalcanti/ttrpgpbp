@@ -950,7 +950,7 @@ export function AdminView() {
           excludes archived channels. Own loading/error states so a failed
           sub-request degrades this tab only, never the whole console. */}
           {tab === 'archived' && (
-            <div id="admin-panel-archived" role="tabpanel" aria-labelledby="admin-tab-archived" className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
+            <div id="admin-panel-archived" role="tabpanel" aria-labelledby="admin-tab-archived" tabIndex={0} className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
               {archivedLoading ? (
                 <div className="flex justify-center items-center h-64">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
@@ -1025,7 +1025,7 @@ export function AdminView() {
           )}
 
           {tab === 'reports' && (
-            <div id="admin-panel-reports" role="tabpanel" aria-labelledby="admin-tab-reports" className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
+            <div id="admin-panel-reports" role="tabpanel" aria-labelledby="admin-tab-reports" tabIndex={0} className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
               {reports.length === 0 ? (
                 <div className="p-6 text-center text-surface-500 dark:text-surface-400 text-sm">No abuse reports yet.</div>
               ) : (

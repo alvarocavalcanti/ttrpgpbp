@@ -2006,4 +2006,15 @@ describe('AdminView tab strip (#852)', () => {
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Settings' }), { key: 'Home' })
     expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
   })
+
+  it('makes an empty panel a keyboard stop', async () => {
+    renderAdmin()
+    await screen.findByText('Alice')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Reports' }))
+    const panel = await screen.findByRole('tabpanel', { name: 'Reports' })
+    expect(panel).toHaveTextContent('No abuse reports yet.')
+    // Nothing focusable inside, so the panel itself must take the Tab stop.
+    expect(panel).toHaveAttribute('tabindex', '0')
+  })
 })

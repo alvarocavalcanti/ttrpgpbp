@@ -72,6 +72,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - A stateful per-entity component can outlive its entity when a route param changes: key it by id so a late async completion cannot clear the next entity's draft.
 - Content is not cleared while revalidating; a failed refresh keeps the previous data — together with its error and Retry, never silently stale.
 - An error field shared by two failure kinds (device sync vs preference save) is cleared only by the action that fixes it; an unrelated successful action must not hide it.
+- A `tabpanel` whose content may have no focusable element needs `tabIndex={0}`, or its empty-state message is unreachable by keyboard.
 
 ## 6. Claims match behavior
 

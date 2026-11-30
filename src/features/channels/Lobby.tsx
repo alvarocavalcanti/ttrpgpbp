@@ -375,7 +375,7 @@ export function Lobby() {
         </div>
 
         {activeTab === 'my' ? (
-          <div id="lobby-panel-my" role="tabpanel" aria-labelledby="lobby-tab-my" className="bg-white dark:bg-surface-800 border-y border-surface-200 dark:border-surface-700 md:border-none md:shadow overflow-hidden md:rounded-md">
+          <div id="lobby-panel-my" role="tabpanel" aria-labelledby="lobby-tab-my" tabIndex={0} className="bg-white dark:bg-surface-800 border-y border-surface-200 dark:border-surface-700 md:border-none md:shadow overflow-hidden md:rounded-md">
             {loading ? (
               <div className="flex justify-center items-center h-64">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
