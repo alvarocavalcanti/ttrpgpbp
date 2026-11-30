@@ -337,6 +337,37 @@ describe('CampaignNotesModal', () => {
       expect(onClose).toHaveBeenCalledTimes(1)
     })
 
+    it('asks before opening another note over a changed edit', () => {
+      mockNotes({ notes: [note({ id: 'n1', body: 'first' }), note({ id: 'n2', body: 'second' })] })
+      renderModal()
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0])
+      fireEvent.change(screen.getByLabelText('Edit note'), { target: { value: 'changed' } })
+
+      // The only remaining Edit belongs to the second note.
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      expect(tabDiscard()).toBeInTheDocument()
+      fireEvent.click(within(tabDiscard()!).getByRole('button', { name: 'Cancel' }))
+
+      // Cancelling keeps the first editor and its text.
+      expect(screen.getByLabelText('Edit note')).toHaveValue('changed')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      fireEvent.click(within(tabDiscard()!).getByRole('button', { name: 'Discard' }))
+      expect(screen.getByLabelText('Edit note')).toHaveValue('second')
+    })
+
+    it('opens another note directly when the current editor is untouched', () => {
+      mockNotes({ notes: [note({ id: 'n1', body: 'first' }), note({ id: 'n2', body: 'second' })] })
+      renderModal()
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0])
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+      expect(tabDiscard()).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Edit note')).toHaveValue('second')
+    })
+
     it('keeps a guarded arrow-key switch on the current tab', () => {
       renderModal()
       fireEvent.click(screen.getByRole('button', { name: 'Edit' }))

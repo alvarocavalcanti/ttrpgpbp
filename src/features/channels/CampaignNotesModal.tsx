@@ -69,6 +69,7 @@ export function CampaignNotesModal({
   const [saving, setSaving] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [pendingScope, setPendingScope] = useState<NoteScope | null>(null)
+  const [pendingEdit, setPendingEdit] = useState<{ id: string; body: string; original: string } | null>(null)
 
   const memberNames = useMemo(
     () => new Map(members.map(m => [m.user_id, m.character_name])),
@@ -115,6 +116,17 @@ export function CampaignNotesModal({
       return
     }
     applyScope(scope)
+  }
+
+  // Opening another note's editor replaces the current one, so it gets the same
+  // guard as closing the window or switching tabs.
+  const startEditing = (note: ChannelNote) => {
+    const next = { id: note.id, body: note.body, original: note.body }
+    if (editingDirty) {
+      setPendingEdit(next)
+      return
+    }
+    setEditing(next)
   }
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -352,7 +364,7 @@ export function CampaignNotesModal({
                             <div className="mt-2 flex justify-end gap-3">
                               <button
                                 type="button"
-                                onClick={() => setEditing({ id: note.id, body: note.body, original: note.body })}
+                                onClick={() => startEditing(note)}
                                 className="text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
                               >
                                 Edit
@@ -409,6 +421,20 @@ export function CampaignNotesModal({
                 applyScope(scope)
               }}
               onClose={() => setPendingScope(null)}
+            />
+          )}
+
+          {pendingEdit && (
+            <ConfirmDialog
+              title="Discard this edit?"
+              description="Your changes to this note will be lost."
+              confirmLabel="Discard"
+              onConfirm={() => {
+                const next = pendingEdit
+                setPendingEdit(null)
+                setEditing(next)
+              }}
+              onClose={() => setPendingEdit(null)}
             />
           )}
         </div>
