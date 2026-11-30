@@ -931,8 +931,8 @@ describe('Lobby', () => {
       withMyChannels(oneChannel)
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      expect(screen.getByRole('button', { name: 'My Games' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Discover' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'My Games' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Discover' })).toBeInTheDocument()
     })
 
     it('badges a channel this user GMs with its pending join requests', () => {
@@ -1042,14 +1042,14 @@ describe('Lobby', () => {
       withMyChannels(oneChannel)
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      expect(screen.getByRole('button', { name: 'My Games' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
     })
 
     it('falls back to Discover when the user has no channels', () => {
       withMyChannels([])
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      expect(screen.getByRole('button', { name: 'Discover' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
       // The My Games first-run prompt stays on My Games: on Discover it sat above
       // the listings and pushed them below the fold. Onboarding is one tap away.
       expect(screen.queryByTestId('empty-lobby')).not.toBeInTheDocument()
@@ -1061,11 +1061,11 @@ describe('Lobby', () => {
       render(<Lobby />, { wrapper: MemoryRouter })
 
       // First load falls back to Discover...
-      expect(screen.getByRole('button', { name: 'Discover' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
 
       // ...but choosing My Games must stick, so its empty state stays reachable.
-      fireEvent.click(screen.getByRole('button', { name: 'My Games' }))
-      expect(screen.getByRole('button', { name: 'My Games' })).toHaveAttribute('aria-current', 'page')
+      fireEvent.click(screen.getByRole('tab', { name: 'My Games' }))
+      expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByTestId('empty-lobby')).toBeInTheDocument()
     })
 
@@ -1074,7 +1074,7 @@ describe('Lobby', () => {
       mockDiscover()
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
 
       expect(screen.getByText('Dragon Hunt')).toBeInTheDocument()
       expect(screen.getByText('GM Aria')).toBeInTheDocument()
@@ -1088,7 +1088,7 @@ describe('Lobby', () => {
       mockPlatformStats()
       const { container } = render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
 
       const band = container.querySelector('dl[aria-label="Platform activity"]')
       const list = screen.getByRole('list')
@@ -1117,7 +1117,7 @@ describe('Lobby', () => {
       mockDiscover()
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       fireEvent.click(screen.getByTestId('discover-card'))
 
       expect(screen.getByTestId('detail-sheet')).toHaveTextContent('c1')
@@ -1128,7 +1128,7 @@ describe('Lobby', () => {
       mockDiscover([{ ...card, description: 'Recruiting at https://example.com/recruit.' }])
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
 
       const link = screen.getByRole('link', { name: 'https://example.com/recruit' })
       expect(link).toHaveAttribute('href', 'https://example.com/recruit')
@@ -1163,9 +1163,9 @@ describe('Lobby', () => {
         </MemoryRouter>
       )
 
-      expect(screen.getByRole('button', { name: 'Discover' })).toHaveAttribute('aria-current', 'page')
-      fireEvent.click(screen.getByRole('button', { name: 'My Games' }))
-      expect(screen.getByRole('button', { name: 'My Games' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+      fireEvent.click(screen.getByRole('tab', { name: 'My Games' }))
+      expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
     })
 
     it('shows an empty state when nothing is listed', () => {
@@ -1173,7 +1173,7 @@ describe('Lobby', () => {
       mockDiscover([])
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       expect(screen.getByText('No games listed yet.')).toBeInTheDocument()
     })
 
@@ -1182,7 +1182,7 @@ describe('Lobby', () => {
       const { refetch } = mockDiscover([], { error: new Error('down') })
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't load games/)
 
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -1194,7 +1194,7 @@ describe('Lobby', () => {
       mockDiscover([], { loading: true })
       const { container } = render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       expect(container.querySelector('.animate-spin')).toBeInTheDocument()
     })
 
@@ -1203,7 +1203,7 @@ describe('Lobby', () => {
       const { loadMore } = mockDiscover([card], { hasMore: true })
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
       expect(loadMore).toHaveBeenCalledTimes(1)
     })
@@ -1213,7 +1213,7 @@ describe('Lobby', () => {
       mockDiscover([card])
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
       expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
     })
 
@@ -1377,7 +1377,7 @@ describe('Lobby', () => {
       const { loadMore } = mockDiscover([card], { hasMore: true, loadMoreError: new Error('down') })
       render(<Lobby />, { wrapper: MemoryRouter })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discover' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
 
       // A failed page must not blank the list that is already on screen.
       expect(screen.getByText('Dragon Hunt')).toBeInTheDocument()
@@ -1385,6 +1385,71 @@ describe('Lobby', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
       expect(loadMore).toHaveBeenCalledTimes(1)
+    })
+
+    // #852: the strip is a WAI-ARIA tablist with roving focus.
+    describe('tab strip', () => {
+      it('exposes a tablist with one roving stop', () => {
+        withMyChannels(oneChannel)
+        render(<Lobby />, { wrapper: MemoryRouter })
+
+        expect(screen.getByRole('tablist')).toHaveAttribute('tabIndex', '-1')
+        expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
+        expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('tabIndex', '0')
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'false')
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('tabIndex', '-1')
+        expect(screen.getByRole('tabpanel', { name: 'My Games' })).toBeVisible()
+      })
+
+      it('wires each tab to its panel', () => {
+        withMyChannels(oneChannel)
+        render(<Lobby />, { wrapper: MemoryRouter })
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
+        const panel = screen.getByRole('tabpanel', { name: 'Discover' })
+        expect(panel).toHaveAttribute('id', 'lobby-panel-discover')
+        // The reverse link is the one that survives conditional mounting: the
+        // panel's aria-labelledby must resolve to the tab that controls it.
+        expect(document.getElementById(panel.getAttribute('aria-labelledby')!)).toBe(
+          screen.getByRole('tab', { name: 'Discover' })
+        )
+      })
+
+      it('moves focus and selection with the arrow keys, wrapping at the ends', () => {
+        withMyChannels(oneChannel)
+        render(<Lobby />, { wrapper: MemoryRouter })
+
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'ArrowRight' })
+        const discover = screen.getByRole('tab', { name: 'Discover' })
+        expect(discover).toHaveAttribute('aria-selected', 'true')
+        expect(discover).toHaveFocus()
+
+        fireEvent.keyDown(discover, { key: 'ArrowRight' })
+        expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
+
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'ArrowLeft' })
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('jumps to the ends with Home and End', () => {
+        withMyChannels(oneChannel)
+        render(<Lobby />, { wrapper: MemoryRouter })
+
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'My Games' }), { key: 'End' })
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'Discover' }), { key: 'Home' })
+        expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('keeps the roving stop on the Discover fallback', () => {
+        withMyChannels([])
+        render(<Lobby />, { wrapper: MemoryRouter })
+
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+        expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('tabIndex', '0')
+        expect(screen.getByRole('tab', { name: 'My Games' })).toHaveAttribute('tabIndex', '-1')
+      })
     })
   })
 })

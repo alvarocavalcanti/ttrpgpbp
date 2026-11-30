@@ -84,7 +84,7 @@ describe('AdminView', () => {
 
   const switchToChannelsTab = () =>
     fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('button', { name: 'Channels' })
+      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('tab', { name: 'Channels' })
     )
 
   const openUserModal = async (name: string) => {
@@ -269,7 +269,7 @@ describe('AdminView', () => {
 
   const switchToArchivedTab = () =>
     fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('button', { name: 'Archived' })
+      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('tab', { name: 'Archived' })
     )
 
   it('renders archived tab with GM name, GM email, and player characters', async () => {
@@ -736,7 +736,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     const input = await screen.findByLabelText('Maximum Channels per user')
     fireEvent.change(input, { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -760,7 +760,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     const input = await screen.findByLabelText('Maximum Channels per user')
     fireEvent.change(input, { target: { value: '15' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -811,11 +811,11 @@ describe('AdminView', () => {
     switchToArchivedTab()
     expect(await screen.findByText('Winter Archive')).toBeInTheDocument()
 
-    fireEvent.click(nav().getByRole('button', { name: 'Settings' }))
+    fireEvent.click(nav().getByRole('tab', { name: 'Settings' }))
     expect(await screen.findByLabelText('Maximum Channels per user')).toBeInTheDocument()
 
     // Back on a data tab, the error and its way forward are still there.
-    fireEvent.click(nav().getByRole('button', { name: 'Users' }))
+    fireEvent.click(nav().getByRole('tab', { name: 'Users' }))
     expect(await screen.findByText('Failed to load admin data.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
@@ -930,7 +930,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(await screen.findByLabelText('Maximum Channels per user')).toHaveValue(12)
   })
 
@@ -942,7 +942,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     const enabledToggle = await screen.findByLabelText('Allow image uploads (channel avatars)')
     expect(enabledToggle).not.toBeChecked()
@@ -963,7 +963,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     fireEvent.click(await screen.findByLabelText('Allow image uploads (channel avatars)'))
     fireEvent.change(screen.getByLabelText('Maximum image size (MB)'), { target: { value: '8' } })
@@ -996,7 +996,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     await screen.findByLabelText('Allow image uploads (channel avatars)')
     fireEvent.change(screen.getByLabelText('Maximum image size (MB)'), { target: { value: '0' } })
@@ -1021,7 +1021,7 @@ describe('AdminView', () => {
     )
 
     await screen.findByText('Alice')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     await screen.findByLabelText('Allow image uploads (channel avatars)')
     fireEvent.change(screen.getByLabelText('Auto-delete images older than (days)'), { target: { value: '400' } })
@@ -1264,7 +1264,7 @@ describe('AdminView', () => {
     // A later write rebuilds the query from scratch; the consumed link must not
     // ride along, or a reload would reopen the modal.
     fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('button', { name: 'Channels' })
+      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('tab', { name: 'Channels' })
     )
     await waitFor(() => expect(router.state.location.search).toBe('?tab=channels'))
   })
@@ -1290,7 +1290,7 @@ describe('AdminView', () => {
 
   const openChannelsTab = async () => {
     const nav = await screen.findByRole('navigation', { name: 'Admin sections' })
-    fireEvent.click(within(nav).getByRole('button', { name: 'Channels' }))
+    fireEvent.click(within(nav).getByRole('tab', { name: 'Channels' }))
     await screen.findByText('Curse of Strahd')
   }
 
@@ -1494,7 +1494,7 @@ const archived = [
 const switchToReportsTab = async () => {
   await screen.findByRole('navigation', { name: 'Admin sections' })
   fireEvent.click(
-    within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('button', { name: 'Reports'   })
+    within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('tab', { name: 'Reports' })
   )
 }
 
@@ -1803,7 +1803,7 @@ describe('console state (#788)', () => {
 
   const openChannelsTab = () =>
     fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('button', { name: 'Channels' })
+      within(screen.getByRole('navigation', { name: 'Admin sections' })).getByRole('tab', { name: 'Channels' })
     )
 
   it('opens the channels table most-recently-active first, never-active last', async () => {
@@ -1956,5 +1956,54 @@ describe('console state (#788)', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'View channel' }))
     expect(await screen.findByText('channel stub')).toBeInTheDocument()
     expect(channelState).toEqual({ adminSearch: '?tab=reports' })
+  })
+})
+
+describe('AdminView tab strip (#852)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(useAuth).mockReturnValue(adminUser as any)
+    defaultRpc()
+  })
+
+  const renderAdmin = () => render(<MemoryRouter><AdminView /></MemoryRouter>)
+
+  it('exposes a tablist with one roving stop and labelled panels', async () => {
+    renderAdmin()
+    await screen.findByText('Alice')
+
+    expect(screen.getByRole('tablist')).toHaveAttribute('tabIndex', '-1')
+    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('tabIndex', '0')
+    expect(screen.getByRole('tab', { name: 'Channels' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tab', { name: 'Channels' })).toHaveAttribute('tabIndex', '-1')
+    expect(screen.getByRole('tabpanel', { name: 'Users' })).toHaveAttribute('id', 'admin-panel-users')
+  })
+
+  it('moves focus and selection with the arrow keys, wrapping at the ends', async () => {
+    renderAdmin()
+    await screen.findByText('Alice')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'ArrowRight' })
+    const channelsTab = screen.getByRole('tab', { name: 'Channels' })
+    expect(channelsTab).toHaveAttribute('aria-selected', 'true')
+    expect(channelsTab).toHaveFocus()
+
+    fireEvent.keyDown(channelsTab, { key: 'ArrowLeft' })
+    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'ArrowLeft' })
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('jumps to the ends with Home and End', async () => {
+    renderAdmin()
+    await screen.findByText('Alice')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Users' }), { key: 'End' })
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Settings' }), { key: 'Home' })
+    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
   })
 })

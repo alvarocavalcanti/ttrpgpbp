@@ -750,3 +750,64 @@ describe('NewThreadModal dirty-state discard guard (#850)', () => {
     expect(screen.queryByText('New Message')).not.toBeInTheDocument()
   })
 })
+
+describe('NewThreadModal dialog contract (#852)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockHookReturn()
+    mockRecipients()
+    vi.mocked(useIsServerAdmin).mockReturnValue({ isServerAdmin: true, loading: false })
+    vi.mocked(useToast).mockReturnValue({ addToast: vi.fn(), removeToast: vi.fn() } as any)
+  })
+
+  function openComposer() {
+    render(<ThreadList onSelectThread={vi.fn()} />)
+    fireEvent.click(screen.getByText('New'))
+    return screen.getByRole('dialog', { name: 'New Message' })
+  }
+
+  it('is a named aria-modal dialog', () => {
+    const dialog = openComposer()
+
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAttribute('aria-labelledby', 'new-thread-title')
+    expect(within(dialog).getByText('New Message')).toHaveAttribute('id', 'new-thread-title')
+  })
+
+  it('moves focus into the dialog and traps Tab inside it', () => {
+    const dialog = openComposer()
+
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+
+    // The last control is the submit button; Tab from it must wrap back to the
+    // first (the close button), not escape into the page behind.
+    screen.getByRole('button', { name: 'Send' }).focus()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('hands focus back to the trigger when it closes', () => {
+    render(<ThreadList onSelectThread={vi.fn()} />)
+    const trigger = screen.getByText('New') as HTMLButtonElement
+    // jsdom does not focus a button on click; a real browser does.
+    trigger.focus()
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByText('New Message')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('keeps the discard confirm inside the trap while it is open', () => {
+    openComposer()
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Downtime tonight' } })
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    const confirm = screen.getByRole('dialog', { name: 'Discard message?' })
+    expect(confirm).toHaveAttribute('aria-modal', 'true')
+    // Tab cycles within the confirm, not back into the composer behind it.
+    within(confirm).getByRole('button', { name: 'Discard' }).focus()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  })
+})

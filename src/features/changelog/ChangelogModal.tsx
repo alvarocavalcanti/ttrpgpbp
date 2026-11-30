@@ -24,6 +24,7 @@ export function ChangelogModal({ items, onDismiss, onDismissForever, onClose }: 
         ref={dialogRef}
         className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 p-6 max-h-[80vh] overflow-y-auto"
         role="dialog"
+        aria-modal="true"
         aria-label="What's new"
       >
         <div className="flex items-center justify-between mb-4">

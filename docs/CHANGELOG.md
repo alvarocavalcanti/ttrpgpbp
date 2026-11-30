@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **The dialogs you open over a page now say what they are, and keep the keyboard inside them** — a screen reader announces each one by name, the Tab key stays on its own controls until you close it, and nothing behind it gets focus. That includes the **New Message** composer, which no longer lets Tab slip out to the page behind it.
+- **Tabs you can reach with the keyboard** — **My Games** and **Discover** are one Tab stop instead of two; the ← and → arrow keys switch between them (Home and End jump to the first and last), and the selected tab is the one your screen reader calls selected.
+- **The Server Admin console's section tabs work the same way** — Users, Channels, Archived, Reports and Settings are one Tab stop with the ← and → arrow keys. <!-- admin-only -->
 - **A broken screen now says so — and offers Retry** — when the Safety Tools panel, the roll history, your archived games, or your notification settings can't load, you get a clear message with a **Retry** button instead of a blank list that looks real. Safety Tools no longer tells you your table has no Lines or Veils just because the read failed, and a failed Restore in your archived games keeps the list you were looking at.
 - **The Server Admin console says when it couldn't load, and offers Retry** — instead of an error banner with empty tables underneath it. <!-- admin-only -->
 

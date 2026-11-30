@@ -23,6 +23,7 @@ describe('ActivePlayerModal', () => {
 
   it('renders members with character and display names', () => {
     render(<ActivePlayerModal channelId="c1" members={members} currentActiveIds={[]} onClose={vi.fn()} onSaved={vi.fn()} />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
     expect(screen.getByText('Hero')).toBeInTheDocument()
     expect(screen.getByText('P1')).toBeInTheDocument()
     expect(screen.getByText('Archer')).toBeInTheDocument()

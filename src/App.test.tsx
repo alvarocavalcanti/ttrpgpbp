@@ -172,8 +172,8 @@ describe('App', () => {
     expect(await screen.findByRole('link', { name: 'Role by Post' })).toBeInTheDocument()
     // A channel-less user lands on Discover, so the lobby proves itself by its
     // tabs rather than the My Games empty state (which stays on My Games).
-    expect(await screen.findByRole('button', { name: 'Discover' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'My Games' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Discover' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My Games' })).toBeInTheDocument()
     // #642: the trailing menu icon cancels its own p-2 so its glyph lines up
     // with the leading logo instead of sitting 8px further in.
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveClass('-mr-2')
@@ -387,7 +387,7 @@ describe('App', () => {
 
     // Type only once the lobby (and its URL-sync effect) has mounted; the
     // header search exists during the auth/profile load too.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     const input = await screen.findByLabelText('Search channels')
     fireEvent.change(input, { target: { value: 'dragon' } })
 
@@ -613,7 +613,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     expect(screen.getByRole('link', { name: 'Server Admin' })).toBeInTheDocument()
   })
@@ -655,7 +655,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     expect(screen.queryByText('Server Admin')).not.toBeInTheDocument()
   })
@@ -697,7 +697,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByText('Help'))
     expect(await screen.findByText('Help Topics')).toBeInTheDocument()
@@ -741,7 +741,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     expect(screen.getByRole('link', { name: 'Report a Bug' })).toHaveAttribute(
       'href',
@@ -787,7 +787,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByRole('link', { name: 'About' }))
     expect(await screen.findByRole('heading', { name: 'About Role by Post' })).toBeInTheDocument()
@@ -835,7 +835,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByRole('link', { name: 'Server Admin' }))
     expect(await screen.findByText('Users')).toBeInTheDocument()
@@ -879,7 +879,7 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByText('Change Log'))
     expect(await screen.findByRole('dialog', { name: "What's new" })).toBeInTheDocument()
@@ -923,13 +923,13 @@ describe('App', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByText('Help'))
     await screen.findByText('Help Topics')
 
     fireEvent.click(screen.getByRole('link', { name: 'Role by Post' }))
-    expect(await screen.findByRole('button', { name: 'Discover' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Discover' })).toBeInTheDocument()
 
     window.history.back()
     await waitFor(() => {
@@ -987,7 +987,7 @@ describe('App main menu drawer', () => {
     // the lobby itself on the home route, or an assertion races that transient
     // landing (issue #825 exposes the load state a beat longer).
     if (window.location.pathname === '/') {
-      await screen.findByRole('button', { name: 'My Games' })
+      await screen.findByRole('tab', { name: 'My Games' })
     }
   }
 
@@ -1229,7 +1229,7 @@ describe('App messages menu item', () => {
     await screen.findByRole('link', { name: 'Role by Post' })
     // Wait for the lobby itself: the brand link also exists while the
     // auth/profile load is still painting the marketing landing at `/`.
-    await screen.findByRole('button', { name: 'My Games' })
+    await screen.findByRole('tab', { name: 'My Games' })
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     expect(screen.getByRole('link', { name: 'Messages' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Server Admin' })).not.toBeInTheDocument()

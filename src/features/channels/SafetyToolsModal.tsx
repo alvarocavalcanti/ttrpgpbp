@@ -23,6 +23,7 @@ export function SafetyToolsModal({ channelId, safetyToolsUrl, isGM, onClose }: S
         ref={dialogRef}
         className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg mx-4 p-6 max-h-[80vh] overflow-y-auto"
         role="dialog"
+        aria-modal="true"
         aria-label="Safety tools"
       >
         <div className="flex items-center justify-between mb-4">

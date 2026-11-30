@@ -178,6 +178,7 @@ describe('ManageSubChannelsModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete OOC' }))
     // Inline, not a second dialog (#775): the manager never stacks a modal.
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getAllByRole('dialog')[0]).toHaveAttribute('aria-modal', 'true')
     fireEvent.click(await screen.findByRole('button', { name: 'Delete room' }))
     await waitFor(() => expect(h.onRemove).toHaveBeenCalledWith('r1'))
   })

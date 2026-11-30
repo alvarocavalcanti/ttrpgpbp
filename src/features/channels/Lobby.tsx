@@ -242,6 +242,10 @@ export function Lobby() {
     trackEvent('lobby_tab_view', { tab: activeTab })
   }, [activeTab, loading])
 
+  const tabListRef = useRef<HTMLDivElement>(null)
+
+  // Automatic activation, matching ChannelSettings: arrows move focus and
+  // selection together, so there is no second "focused tab" state to track.
   const selectTab = (tab: LobbyTab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -251,6 +255,19 @@ export function Lobby() {
       next.set('tab', tab)
       return next
     }, { replace: true })
+    // The strip is always mounted and the buttons keep their keys, so the node
+    // survives the re-render that follows the URL write.
+    tabListRef.current?.querySelector<HTMLElement>(`[data-lobby-tab="${tab}"]`)?.focus()
+  }
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    const i = TABS.findIndex(t => t.id === activeTab)
+    const next = e.key === 'ArrowRight' ? (i + 1) % TABS.length
+      : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length
+      : e.key === 'Home' ? 0 : TABS.length - 1
+    selectTab(TABS[next].id)
   }
 
   const handleCreateClick = () => {
@@ -323,27 +340,42 @@ export function Lobby() {
         />
 
         <div className="border-b border-surface-200 dark:border-surface-700 px-4 md:px-0">
-          <nav className="-mb-px flex space-x-8" aria-label="Lobby sections">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => selectTab(tab.id)}
-                aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`${
-                  activeTab === tab.id
-                    ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                    : 'border-transparent text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-300 hover:border-surface-300 dark:hover:border-surface-600'
-                } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <nav aria-label="Lobby sections">
+            {/* No aria-controls: only the selected panel is mounted, so the
+                reference would point at nothing. Each panel names itself from
+                its tab. */}
+            <div
+              ref={tabListRef}
+              role="tablist"
+              tabIndex={-1}
+              onKeyDown={handleTabKeyDown}
+              className="-mb-px flex space-x-8"
+            >
+              {TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`lobby-tab-${tab.id}`}
+                  aria-selected={activeTab === tab.id}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
+                  data-lobby-tab={tab.id}
+                  onClick={() => selectTab(tab.id)}
+                  className={`${
+                    activeTab === tab.id
+                      ? 'border-primary-500 text-primary-600 dark:text-primary-400'
+                      : 'border-transparent text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-300 hover:border-surface-300 dark:hover:border-surface-600'
+                  } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </nav>
         </div>
 
         {activeTab === 'my' ? (
-          <div className="bg-white dark:bg-surface-800 border-y border-surface-200 dark:border-surface-700 md:border-none md:shadow overflow-hidden md:rounded-md">
+          <div id="lobby-panel-my" role="tabpanel" aria-labelledby="lobby-tab-my" className="bg-white dark:bg-surface-800 border-y border-surface-200 dark:border-surface-700 md:border-none md:shadow overflow-hidden md:rounded-md">
             {loading ? (
               <div className="flex justify-center items-center h-64">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
@@ -434,7 +466,7 @@ export function Lobby() {
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div id="lobby-panel-discover" role="tabpanel" aria-labelledby="lobby-tab-discover" className="flex flex-col gap-3">
             <div className="bg-white dark:bg-surface-800 border-y border-surface-200 dark:border-surface-700 md:border-none md:shadow overflow-hidden md:rounded-md">
               <div className="px-3 py-3 sm:px-6 border-b border-surface-200 dark:border-surface-700">
                 <label htmlFor="discoverSearch" className="block text-sm font-medium text-surface-700 dark:text-surface-300">

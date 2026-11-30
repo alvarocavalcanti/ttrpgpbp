@@ -209,7 +209,7 @@ describe('NpcManagementModal', () => {
   it('shows a loading state', () => {
     mockHook({ loading: true })
     render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
   })
 
   it('applies dark-mode surface classes to surfaces, rows, and inputs', () => {

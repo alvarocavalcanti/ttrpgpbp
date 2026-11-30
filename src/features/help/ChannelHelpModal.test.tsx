@@ -40,6 +40,7 @@ describe('ChannelHelpModal', () => {
   it('calls onClose when backdrop clicked', () => {
     const onClose = vi.fn()
     render(<ChannelHelpModal onClose={onClose} />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
     fireEvent.click(screen.getByRole('dialog').previousElementSibling!)
     expect(onClose).toHaveBeenCalled()
   })
