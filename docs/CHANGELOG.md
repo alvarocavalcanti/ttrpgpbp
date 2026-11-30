@@ -4,8 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## 2026-11-30
 
+### Added
+
+- **Support the app from the lobby** — a small line at the bottom of both the **My Games** and **Discover** screens links to Buy Me a Coffee and Ko-fi, so supporting Role by Post no longer means digging into the app menu.
+
 ### Fixed
 
+- **The donation buttons on the About page show again** — the Buy Me a Coffee and Ko-fi badges were being blocked from loading, so the page now displays them properly.
 - **The dialogs you open over a page now say what they are, and keep the keyboard inside them** — a screen reader announces each one by name and nothing behind it gets focus; with a physical keyboard, Tab stays on the dialog's own controls until you close it. That includes the **New Message** composer, which no longer lets Tab slip out to the page behind it.
 - **Tabs you can reach with the keyboard** — with a physical keyboard, **My Games** and **Discover** are one Tab stop instead of two, and the ← and → arrow keys switch between them (Home and End jump to the first and last). Screen readers announce the selected tab as selected, whichever device you're on.
 - **The Server Admin console's section tabs work the same way** — with a physical keyboard, Users, Channels, Archived, Reports and Settings are one Tab stop switched with the ← and → arrow keys (Home and End jump to the ends). <!-- admin-only -->

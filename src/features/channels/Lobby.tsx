@@ -585,6 +585,31 @@ export function Lobby() {
         )}
       </div>
 
+      {/* Kept in flow (never fixed) so it never covers the channel list. The
+          mobile bottom padding lifts the links above the fixed Create FAB. */}
+      <footer className="mt-8 px-4 pb-16 md:pb-0 text-center text-xs text-surface-500 dark:text-surface-400">
+        Role by Post is free and ad-free. If it&apos;s useful to you, you can support its development:{' '}
+        <span className="whitespace-nowrap">
+          <a
+            href="https://www.buymeacoffee.com/alvarocavalcanti"
+            target="_blank"
+            rel="noreferrer"
+            className="text-primary-600 dark:text-primary-400 hover:underline"
+          >
+            Buy Me a Coffee
+          </a>
+          {' · '}
+          <a
+            href="https://ko-fi.com/O4O1WSP5B"
+            target="_blank"
+            rel="noreferrer"
+            className="text-primary-600 dark:text-primary-400 hover:underline"
+          >
+            Ko-fi
+          </a>
+        </span>
+      </footer>
+
       <div className="fixed bottom-6 right-6 z-40">
         <button
           type="button"

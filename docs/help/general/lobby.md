@@ -83,3 +83,7 @@ Tap the ☰ button in the top-right to open the app menu (Account, Notifications
 ## Archived channels
 
 Channels your GM archived move out of the lobby. You can still view them from the **Archived Channels** item in the app menu.
+
+## Supporting Role by Post
+
+At the bottom of either lobby tab there's a small line with links to **Buy Me a Coffee** and **Ko-fi**, if you'd like to support the app's development.
