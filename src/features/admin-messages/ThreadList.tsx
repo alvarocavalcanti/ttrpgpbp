@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Thread } from './types'
 import { useAdminThreads, type CreateThreadInput } from './useAdminThreads'
@@ -7,6 +7,7 @@ import { useMessageRecipients } from './useMessageRecipients'
 import { Avatar } from '../../components/Avatar'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useEscapeToClose } from '../../hooks/useEscapeToClose'
+import { useFocusTrap } from '../../hooks/useFocusTrap'
 import { useIsServerAdmin } from '../../hooks/useIsServerAdmin'
 import { useToast } from '../../contexts/ToastContext'
 
@@ -197,7 +198,6 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const { addToast } = useToast()
   const { recipients, loading: recipientsLoading, error: recipientsError, refetch: refetchRecipients } = useMessageRecipients(isServerAdmin)
-
   // Picking a type or audience alone is not lost work; typed subject/body,
   // poll questions, or a chosen recipient is.
   const isDirty = subject.trim() !== ''
@@ -217,6 +217,11 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
     setConfirmDiscard(true)
   }
   useEscapeToClose(requestClose)
+  // The trap wraps the whole overlay, not the white panel, so the discard
+  // confirm (a sibling of the panel) counts as a nested dialog and keeps its
+  // own focus cycle. See useFocusTrap's nested-dialog deference.
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(dialogRef)
 
   const updateQuestion = (key: string, patch: Partial<PollQuestionDraft>) => {
     setQuestions(prev => prev.map(q => (q.key === key ? { ...q, ...patch } : q)))
@@ -329,12 +334,18 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-thread-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
       <div data-testid="new-thread-backdrop" className="fixed inset-0 bg-black/50" aria-hidden="true" onClick={requestClose} />
       <div className={`relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full overflow-hidden ${type === 'poll' ? 'max-w-lg' : 'max-w-md'}`}>
         <form onSubmit={handleSubmit} className="flex flex-col h-full max-h-[90vh]">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white">New Message</h3>
+            <h3 id="new-thread-title" className="text-lg font-medium text-gray-900 dark:text-white">New Message</h3>
             <button type="button" onClick={requestClose} aria-label="Close" className="text-gray-400 hover:text-gray-500">&times;</button>
           </div>
           

@@ -31,6 +31,7 @@ export function ChannelNotificationSettingsModal({ channelId, myMemberId, onClos
         ref={dialogRef}
         className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4 p-6"
         role="dialog"
+        aria-modal="true"
         aria-label="Channel notification settings"
       >
         <div className="flex items-center justify-between mb-4">

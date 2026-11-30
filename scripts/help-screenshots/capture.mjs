@@ -108,7 +108,7 @@ await page.screenshot({ path: `${OUT}/lobby-discover.png` })
 console.log('lobby-discover done')
 
 // ── 1b. Empty lobby (fresh user, My Games tab) ───────────────────────────
-await page.getByRole('button', { name: 'My Games' }).click()
+await page.getByRole('tab', { name: 'My Games' }).click()
 await page.waitForTimeout(500)
 await page.screenshot({ path: `${OUT}/lobby-empty.png` })
 console.log('lobby-empty done')

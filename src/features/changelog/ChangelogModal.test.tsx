@@ -17,7 +17,7 @@ describe('ChangelogModal', () => {
         <ChangelogModal items={items} onDismiss={vi.fn()} onDismissForever={vi.fn()} onClose={vi.fn()} />
       </MemoryRouter>
     )
-    expect(screen.getByRole('dialog', { name: "What's new" })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: "What's new" })).toHaveAttribute('aria-modal', 'true')
     expect(screen.getByText('Feature One')).toBeInTheDocument()
     expect(screen.getByText('First feature.')).toBeInTheDocument()
     expect(screen.getByText('Feature Two')).toBeInTheDocument()

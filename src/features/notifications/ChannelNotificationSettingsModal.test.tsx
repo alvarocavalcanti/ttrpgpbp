@@ -102,6 +102,7 @@ describe('ChannelNotificationSettingsModal', () => {
     render(<ChannelNotificationSettingsModal channelId="c1" myMemberId="m1" onClose={onClose} />)
 
     const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
     fireEvent.click(dialog.previousElementSibling!)
     expect(onClose).toHaveBeenCalled()
   })

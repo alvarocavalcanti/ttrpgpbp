@@ -179,6 +179,7 @@ export function ManageSubChannelsModal({
         ref={dialogRef}
         className="relative w-full max-w-lg mx-4 max-h-[85dvh] overflow-y-auto overflow-x-hidden rounded-lg bg-white p-4 shadow-xl dark:bg-surface-800 sm:p-6"
         role="dialog"
+        aria-modal="true"
         aria-label="Manage rooms"
       >
         <div className="mb-4 flex items-center justify-between">

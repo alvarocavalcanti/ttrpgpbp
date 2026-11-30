@@ -202,6 +202,7 @@ export function AdminView() {
   // the modal opens; without this guard, closing the modal in between would
   // reopen it from the still-present param.
   const consumedDeepLink = useRef<string | null>(null)
+  const tabListRef = useRef<HTMLDivElement>(null)
 
   const { isServerAdmin, loading: adminLoading } = useIsServerAdmin()
 
@@ -590,6 +591,28 @@ export function AdminView() {
   // that read this data show the error and its Retry instead.
   const dataBlocked = Boolean(error) && tab !== 'archived' && tab !== 'settings'
 
+  // Automatic activation, matching ChannelSettings: arrows move focus and
+  // selection together. Strip-only (the Active Channels card and the URL mirror
+  // keep calling setTab directly) so neither steals focus into the tabs.
+  const selectTab = (id: Tab) => {
+    setTab(id)
+    tabListRef.current?.querySelector<HTMLElement>(`[data-admin-tab="${id}"]`)?.focus()
+  }
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    // From the focused tab, not `tab`: the URL mirror can move the selection
+    // while focus stays on the tab the user is on (Back after a tab click).
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'))
+    const current = tabs.findIndex(t => t === document.activeElement)
+    if (current === -1) return
+    const next = e.key === 'ArrowRight' ? (current + 1) % tabs.length
+      : e.key === 'ArrowLeft' ? (current - 1 + tabs.length) % tabs.length
+      : e.key === 'Home' ? 0 : tabs.length - 1
+    selectTab(ADMIN_TABS[next].id)
+  }
+
   return (
     <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-7xl mx-auto py-8 px-4 md:px-6 lg:px-8">
       <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 mb-6">Server Admin</h2>
@@ -655,21 +678,37 @@ export function AdminView() {
       )}
 
       <div className="mb-6 border-b border-surface-200 dark:border-surface-700">
-        <nav className="-mb-px flex space-x-6" aria-label="Admin sections">
-          {ADMIN_TABS.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex py-2 px-1 text-sm font-medium border-b-2 transition-colors ${
-                tab === t.id
-                  ? 'border-primary-500 dark:border-primary-400 text-primary-600 dark:text-primary-400'
-                  : 'border-transparent text-surface-500 hover:text-surface-700 hover:border-surface-300 dark:text-surface-400 dark:hover:text-surface-300 dark:hover:border-surface-600'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <nav aria-label="Admin sections">
+          {/* No aria-controls: panels mount only for the selected tab (and not
+              at all while loading or errored), so the reference would point at
+              nothing. Each panel names itself from its tab instead. */}
+          <div
+            ref={tabListRef}
+            role="tablist"
+            tabIndex={-1}
+            onKeyDown={handleTabKeyDown}
+            className="-mb-px flex space-x-6"
+          >
+            {ADMIN_TABS.map(t => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`admin-tab-${t.id}`}
+                aria-selected={tab === t.id}
+                tabIndex={tab === t.id ? 0 : -1}
+                data-admin-tab={t.id}
+                onClick={() => selectTab(t.id)}
+                className={`inline-flex py-2 px-1 text-sm font-medium border-b-2 transition-colors ${
+                  tab === t.id
+                    ? 'border-primary-500 dark:border-primary-400 text-primary-600 dark:text-primary-400'
+                    : 'border-transparent text-surface-500 hover:text-surface-700 hover:border-surface-300 dark:text-surface-400 dark:hover:text-surface-300 dark:hover:border-surface-600'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </nav>
       </div>
 
@@ -691,7 +730,7 @@ export function AdminView() {
       ) : (
         <>
           {tab === 'users' && (
-            <div>
+            <div id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <label htmlFor="user-search" className="sr-only">Search users</label>
                 <input
@@ -790,7 +829,7 @@ export function AdminView() {
           )}
 
           {tab === 'channels' && (
-            <div>
+            <div id="admin-panel-channels" role="tabpanel" aria-labelledby="admin-tab-channels">
               {activeOnly && (
                 <div className="mb-4 flex items-center gap-2">
                   <span className="text-sm text-surface-600 dark:text-surface-300">Showing active channels only</span>
@@ -915,7 +954,7 @@ export function AdminView() {
           excludes archived channels. Own loading/error states so a failed
           sub-request degrades this tab only, never the whole console. */}
           {tab === 'archived' && (
-            <div className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
+            <div id="admin-panel-archived" role="tabpanel" aria-labelledby="admin-tab-archived" tabIndex={0} className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
               {archivedLoading ? (
                 <div className="flex justify-center items-center h-64">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
@@ -990,7 +1029,7 @@ export function AdminView() {
           )}
 
           {tab === 'reports' && (
-            <div className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
+            <div id="admin-panel-reports" role="tabpanel" aria-labelledby="admin-tab-reports" tabIndex={0} className="bg-white dark:bg-surface-800 shadow overflow-hidden rounded-md">
               {reports.length === 0 ? (
                 <div className="p-6 text-center text-surface-500 dark:text-surface-400 text-sm">No abuse reports yet.</div>
               ) : (
@@ -1104,7 +1143,7 @@ export function AdminView() {
           )}
 
           {tab === 'settings' && (
-            <div className="max-w-md bg-white dark:bg-surface-800 shadow rounded-md p-6">
+            <div id="admin-panel-settings" role="tabpanel" aria-labelledby="admin-tab-settings" className="max-w-md bg-white dark:bg-surface-800 shadow rounded-md p-6">
               <label htmlFor="maxChannels" className="block text-sm font-medium text-surface-700 dark:text-surface-300">
                 Maximum Channels per user
               </label>
