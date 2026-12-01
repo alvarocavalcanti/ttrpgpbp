@@ -47,6 +47,9 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<{ action: 'block' | 'kick' | 'leave'; memberId: string } | null>(null)
+  // #855: portrait removal is destructive, so it gets its own dialog instead of
+  // riding on pendingAction's block/kick/leave switch.
+  const [pendingPortrait, setPendingPortrait] = useState<ChannelMember | null>(null)
   const [awayPromptMemberId, setAwayPromptMemberId] = useState<string | null>(null)
   // Serializes active-player updates: the RPC clears then sets, so two
   // overlapping calls can commit out of click order. While one is in flight
@@ -329,7 +332,7 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  onClick={() => { setOpenMenuId(null); void handleRemovePortrait(member) }}
+                                  onClick={() => { setOpenMenuId(null); setPendingPortrait(member) }}
                                   className="flex min-h-11 w-full items-center text-left px-4 py-2 text-sm text-orange-600 dark:text-orange-400 hover:bg-surface-100 dark:hover:bg-surface-700"
                                 >
                                   Remove Portrait
@@ -450,6 +453,19 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
           confirmLabel="Leave"
           onConfirm={() => runModeration('leave', pendingAction.memberId)}
           onClose={() => setPendingAction(null)}
+        />
+      )}
+
+      {pendingPortrait && (
+        <ConfirmDialog
+          title="Remove this portrait?"
+          description={`${pendingPortrait.character_name}'s character portrait for this game will be removed. They can upload a new one from Edit Character.`}
+          confirmLabel="Remove portrait"
+          onConfirm={() => {
+            setPendingPortrait(null)
+            void handleRemovePortrait(pendingPortrait)
+          }}
+          onClose={() => setPendingPortrait(null)}
         />
       )}
 

@@ -48,6 +48,7 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
   const [reportOpen, setReportOpen] = useState(false)
   const [reportBusy, setReportBusy] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false)
   const isDirty = characterName.trim() !== '' || answer.trim() !== ''
 
   // The sheet's Escape, backdrop and close button all land here, so a typed
@@ -209,12 +210,27 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
           </p>
           <button
             type="button"
-            onClick={() => void handleWithdraw()}
+            onClick={() => setConfirmWithdraw(true)}
             disabled={busy}
             className="w-full inline-flex justify-center rounded-md border border-surface-300 dark:border-surface-600 shadow-sm px-4 py-2 bg-white dark:bg-surface-800 text-sm font-medium text-surface-700 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
           >
             {busy ? 'Withdrawing...' : 'Withdraw application'}
           </button>
+          {/* #855: withdrawing closes the request for good, so it asks first.
+              Rendered inside the pending block so both the bottom sheet and the
+              /game/:id page get it from one place. */}
+          {confirmWithdraw && (
+            <ConfirmDialog
+              title="Withdraw your application?"
+              description="The GM will no longer be able to approve this application. You can apply again while the game is listed."
+              confirmLabel="Withdraw"
+              onConfirm={() => {
+                setConfirmWithdraw(false)
+                void handleWithdraw()
+              }}
+              onClose={() => setConfirmWithdraw(false)}
+            />
+          )}
         </div>
       ) : (
         <form onSubmit={handleApply} className="space-y-3">

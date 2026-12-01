@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PublicChannelDetailSheet } from './PublicChannelDetailSheet'
@@ -190,6 +190,7 @@ describe('PublicChannelDetailSheet', () => {
 
     renderSheet()
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw application' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Withdraw your application?' })).getByRole('button', { name: 'Withdraw' }))
 
     await waitFor(() => expect(addToast).toHaveBeenCalledWith('That application is no longer pending.', 'error'))
   })
@@ -208,7 +209,21 @@ describe('PublicChannelDetailSheet', () => {
     renderSheet()
     expect(screen.getByText(/waiting for the GM/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw application' }))
+    expect(withdraw).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Withdraw your application?' })).getByRole('button', { name: 'Withdraw' }))
     await waitFor(() => expect(withdraw).toHaveBeenCalledWith('req-1'))
+  })
+
+  it('keeps the application pending when the withdraw confirmation is cancelled', () => {
+    const { withdraw } = mockApply({ detail: { ...detail, pending_request_id: 'req-1' } })
+
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw application' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(withdraw).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Withdraw your application?' })).not.toBeInTheDocument()
+    expect(screen.getByText(/waiting for the GM/)).toBeInTheDocument()
   })
 
   it('shows an Open channel link for a member', () => {

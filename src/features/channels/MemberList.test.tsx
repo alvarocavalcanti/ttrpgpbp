@@ -207,6 +207,11 @@ describe('MemberList', () => {
     fireEvent.click(screen.getByTestId('menu-btn-m2'))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Remove Portrait' }))
 
+    // #855: removal asks first instead of firing on the menu tap.
+    const dialog = screen.getByRole('dialog', { name: 'Remove this portrait?' })
+    expect(mockUpdate).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove portrait' }))
+
     await waitFor(() => {
       expect(mockUpdate).toHaveBeenCalledWith({ character_avatar_url: null })
       expect(mockEq).toHaveBeenCalledWith('id', 'm2')
@@ -215,6 +220,23 @@ describe('MemberList', () => {
       expect(mockOnPortraitUpdate).toHaveBeenCalled()
       expect(mockOnUpdate).not.toHaveBeenCalled()
     })
+  })
+
+  it('does not remove the portrait when the confirmation is cancelled', () => {
+    const mockUpdate = vi.fn()
+    const mockOnPortraitUpdate = vi.fn()
+    vi.mocked(supabase.from).mockReturnValue({ update: mockUpdate, insert: successInsert() } as any)
+    const withPortrait = mockMembers.map(m => m.id === 'm2' ? { ...m, character_avatar_url: 'https://example.com/portrait.png' } : m)
+
+    render(<StatefulMemberList members={withPortrait} isGM={true} gmId="u1" myUserId="u1" channelId="c1" onUpdate={vi.fn()} onPortraitUpdate={mockOnPortraitUpdate} />, { wrapper: MemoryRouter })
+
+    fireEvent.click(screen.getByTestId('menu-btn-m2'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove Portrait' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Remove this portrait?' })).not.toBeInTheDocument()
+    expect(mockUpdate).not.toHaveBeenCalled()
+    expect(mockOnPortraitUpdate).not.toHaveBeenCalled()
   })
 
   it('never offers Remove Portrait to a plain member', () => {

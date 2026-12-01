@@ -21,6 +21,7 @@ A dot next to a tab name marks settings on that tab you haven't saved yet. Closi
 
 - **Kick** a user — removes them from the channel
 - **Block** a user — prevents them from returning or interacting
+- **Remove Portrait** a player's character portrait (the player keeps the account picture) — each of these asks before it takes effect
 
 ## Managing NPCs
 

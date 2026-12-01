@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## 2026-12-01
 
+### Changed
+
+- **Removing a player's portrait asks first** — the GM's **Remove Portrait** action in the member list now confirms before the character portrait is cleared.
+- **Withdrawing an application asks first** — **Withdraw application** now confirms before your application closes, and says you can apply again while the game is still listed.
+- **Claiming an orphaned channel, and resolving or dismissing an abuse report, ask first** — each of these now shows a confirmation in the Server Admin console instead of acting on one tap. <!-- admin-only -->
+
 ### Fixed
 
 - **Wide tables read on a phone** — a wide table anywhere in the app, including the Discord and alternatives comparison pages, now scrolls sideways inside its own box instead of dragging the whole page with it, so the text and the Start button stay where they belong.
