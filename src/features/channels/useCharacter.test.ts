@@ -82,4 +82,44 @@ describe('useCharacter', () => {
 
     await expect(useCharacter().updateCharacterAvatar('m1', 'chan/character/a.jpg')).resolves.toBe(updateError)
   })
+
+  // #855: the GM's removal must not clear a portrait the player replaced while
+  // the confirmation was open, so it is a compare-and-set on the seen url.
+  it('clears a portrait only while the row still holds the expected url', async () => {
+    const select = vi.fn().mockResolvedValue({ data: [{ id: 'm1' }], error: null })
+    const urlEq = vi.fn().mockReturnValue({ select })
+    const idEq = vi.fn().mockReturnValue({ eq: urlEq })
+    const update = vi.fn().mockReturnValue({ eq: idEq })
+    vi.mocked(supabase.from).mockReturnValue({ update } as any)
+
+    await expect(
+      useCharacter().removeCharacterPortrait('m1', 'chan/character/a.jpg'),
+    ).resolves.toEqual({ error: null, conflict: false })
+    expect(supabase.from).toHaveBeenCalledWith('channel_members')
+    expect(update).toHaveBeenCalledWith({ character_avatar_url: null })
+    expect(idEq).toHaveBeenCalledWith('id', 'm1')
+    expect(urlEq).toHaveBeenCalledWith('character_avatar_url', 'chan/character/a.jpg')
+    expect(select).toHaveBeenCalledWith('id')
+  })
+
+  it('reports a conflict when no row matched the expected url', async () => {
+    const select = vi.fn().mockResolvedValue({ data: [], error: null })
+    const update = vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ select }) }) })
+    vi.mocked(supabase.from).mockReturnValue({ update } as any)
+
+    await expect(
+      useCharacter().removeCharacterPortrait('m1', 'chan/character/a.jpg'),
+    ).resolves.toEqual({ error: null, conflict: true })
+  })
+
+  it('returns the removal error and no conflict when the write fails', async () => {
+    const updateError = new Error('update failed')
+    const select = vi.fn().mockResolvedValue({ data: null, error: updateError })
+    const update = vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ select }) }) })
+    vi.mocked(supabase.from).mockReturnValue({ update } as any)
+
+    await expect(
+      useCharacter().removeCharacterPortrait('m1', 'chan/character/a.jpg'),
+    ).resolves.toEqual({ error: updateError, conflict: false })
+  })
 })

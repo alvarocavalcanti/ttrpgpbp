@@ -67,6 +67,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 
 - Every async fetch has loading, error (with Retry when sensible), and empty states; a failed sub-request degrades instead of blanking the screen.
 - Controls are disabled while a mutation is pending; no double submit; a stale modal closes when its entity changes.
+- A dialog that snapshots an entity (confirm prompt, editor) must not overwrite a value that changed while it was open. Re-reading the client copy is not enough — it can be stale: carry the snapshot into the write itself (compare-and-set, `.eq('column', snapshot)`) and treat zero matched rows as a conflict, then tell the user and refresh.
 - A background refresh must not make an untouched editor look dirty: compare against a value snapshotted when editing began, not the live record.
 - Every path that replaces or drops an editor's state — close, tab switch, opening another row — runs the same dirty check; an untouched editor switches in one action.
 - A stateful per-entity component can outlive its entity when a route param changes: key it by id so a late async completion cannot clear the next entity's draft.

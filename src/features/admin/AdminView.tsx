@@ -4,6 +4,7 @@ import { useToast } from '../../contexts/ToastContext'
 import { useAppSetting } from '../../hooks/useAppSetting'
 import { useIsServerAdmin } from '../../hooks/useIsServerAdmin'
 import { TextPromptSheet } from '../../components/TextPromptSheet'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BottomSheet } from '../../components/BottomSheet'
 import { MAX_ADMIN_SUSPEND_REASON_LENGTH } from '../../constants'
 import { copyToClipboard } from '../../lib/clipboard'
@@ -195,6 +196,10 @@ export function AdminView() {
   // Guards the takedown/restore round-trips: a double click would otherwise fire
   // two RPCs, and each one writes its own audit_logs row.
   const [channelActionPending, setChannelActionPending] = useState(false)
+  // #855: claiming an orphaned channel makes the admin its GM and resolving or
+  // dismissing a report closes it, so both ask before writing.
+  const [claimTarget, setClaimTarget] = useState<{ id: string; name: string } | null>(null)
+  const [reportAction, setReportAction] = useState<{ report: AdminAbuseReport; status: 'resolved' | 'dismissed' } | null>(null)
   // ?user=<id> deep link from system alerts (#562 P1): opens that user's
   // detail modal once the list is loaded.
   const deepLinkedUserId = searchParams.get('user')
@@ -893,7 +898,7 @@ export function AdminView() {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => handleClaimChannel(channel.id)}
+                                  onClick={() => setClaimTarget({ id: channel.id, name: channel.name })}
                                   className="inline-flex min-h-11 items-center px-2 py-1 border border-surface-300 dark:border-surface-600 shadow-sm text-xs font-medium rounded-md text-surface-700 dark:text-surface-300 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                                 >
                                   Claim
@@ -1117,14 +1122,14 @@ export function AdminView() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => { void handleReportStatus(report, 'resolved') }}
+                                    onClick={() => setReportAction({ report, status: 'resolved' })}
                                     className="inline-flex min-h-11 items-center px-2 py-1 border border-surface-300 dark:border-surface-600 rounded-md bg-white dark:bg-surface-800 text-xs font-medium text-surface-700 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                                   >
                                     Resolve
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => { void handleReportStatus(report, 'dismissed') }}
+                                    onClick={() => setReportAction({ report, status: 'dismissed' })}
                                     className="inline-flex min-h-11 items-center px-2 py-1 border border-surface-300 dark:border-surface-600 rounded-md bg-white dark:bg-surface-800 text-xs font-medium text-surface-700 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
                                   >
                                     Dismiss
@@ -1264,6 +1269,34 @@ export function AdminView() {
           pending={channelActionPending}
           onConfirm={(reason) => { void handleTakedown(reason) }}
           onClose={() => setTakedownTarget(null)}
+        />
+      )}
+
+      {claimTarget && (
+        <ConfirmDialog
+          title="Claim this channel?"
+          description={`You become the GM of ${claimTarget.name} and can invite and manage players from the app. This can't be undone from the console.`}
+          confirmLabel="Claim channel"
+          onConfirm={() => {
+            setClaimTarget(null)
+            void handleClaimChannel(claimTarget.id)
+          }}
+          onClose={() => setClaimTarget(null)}
+        />
+      )}
+
+      {reportAction && (
+        <ConfirmDialog
+          title={reportAction.status === 'resolved' ? 'Mark this report actioned?' : 'Dismiss this report?'}
+          description={reportAction.status === 'resolved'
+            ? 'The report closes as Actioned. Suspending the user or taking the listing down stays a separate action.'
+            : 'The report closes as Dismissed and stays in the list for reference. Nothing is removed.'}
+          confirmLabel={reportAction.status === 'resolved' ? 'Resolve report' : 'Dismiss report'}
+          onConfirm={() => {
+            setReportAction(null)
+            void handleReportStatus(reportAction.report, reportAction.status)
+          }}
+          onClose={() => setReportAction(null)}
         />
       )}
 

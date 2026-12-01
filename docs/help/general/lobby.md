@@ -34,7 +34,7 @@ Listed games are **application-only** — there's no instant join, and every app
 
 Closing the application with something typed in — by tapping outside, pressing Escape, or the close button — asks before discarding it, so a long answer is never lost by an accidental tap.
 
-While it's pending, the listing shows *Your application is waiting for the GM to review it* with a **Withdraw application** button, in case you change your mind. Once the GM decides, a notice appears at the top of the lobby: **You're in — (game)** with a button straight into the channel, or that the game declined. Either one has a **Dismiss** button, and it stays until you clear it. You'll also get a notification if you have them turned on.
+While it's pending, the listing shows *Your application is waiting for the GM to review it* with a **Withdraw application** button, in case you change your mind — it asks before it closes your application. Once the GM decides, a notice appears at the top of the lobby: **You're in — (game)** with a button straight into the channel, or that the game declined. Either one has a **Dismiss** button, and it stays until you clear it. You'll also get a notification if you have them turned on.
 
 ## Reporting a listing
 

@@ -410,10 +410,31 @@ describe('AdminView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Claim' }))
 
+    // #855: claiming asks first instead of making the admin the GM on one tap.
+    const dialog = await screen.findByRole('dialog', { name: 'Claim this channel?' })
+    expect(supabase.rpc).not.toHaveBeenCalledWith('admin_claim_channel', expect.anything())
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Claim channel' }))
+
     await waitFor(() => {
       expect(supabase.rpc).toHaveBeenCalledWith('admin_claim_channel', { p_channel_id: 'c2' })
       expect(addToast).toHaveBeenCalledWith('Channel claimed. You are now the GM.', 'success')
     })
+  })
+
+  it('does not claim a channel when the confirmation is cancelled', async () => {
+    render(
+      <MemoryRouter>
+        <AdminView />
+      </MemoryRouter>
+    )
+
+    await screen.findByText('Alice')
+    switchToChannelsTab()
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Claim this channel?' })).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Claim this channel?' })).not.toBeInTheDocument()
+    expect(supabase.rpc).not.toHaveBeenCalledWith('admin_claim_channel', expect.anything())
   })
 
   it('shows a toast when claiming fails', async () => {
@@ -439,6 +460,10 @@ describe('AdminView', () => {
     await screen.findByText('Alice')
     switchToChannelsTab()
     fireEvent.click(await screen.findByRole('button', { name: 'Claim' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Claim this channel?' }))
+        .getByRole('button', { name: 'Claim channel' }),
+    )
 
     await waitFor(() => {
       expect(addToast).toHaveBeenCalledWith('Failed to claim channel.', 'error')
@@ -1653,6 +1678,11 @@ describe('AdminView copy opted-in emails', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Resolve' }))
 
+    // #855: closing a report asks first.
+    const dialog = await screen.findByRole('dialog', { name: 'Mark this report actioned?' })
+    expect(supabase.rpc).not.toHaveBeenCalledWith('admin_resolve_abuse_report', expect.anything())
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Resolve report' }))
+
     await waitFor(() => {
       expect(supabase.rpc).toHaveBeenCalledWith('admin_resolve_abuse_report', {
         p_report_id: 'r1',
@@ -1670,6 +1700,10 @@ describe('AdminView copy opted-in emails', () => {
     await switchToReportsTab()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Dismiss this report?' }))
+        .getByRole('button', { name: 'Dismiss report' }),
+    )
 
     await waitFor(() => {
       expect(supabase.rpc).toHaveBeenCalledWith('admin_resolve_abuse_report', {
@@ -1680,12 +1714,32 @@ describe('AdminView copy opted-in emails', () => {
     expect(useToast().addToast).toHaveBeenCalledWith('Report dismissed.', 'success')
   })
 
+  it('does not change a report when the confirmation is cancelled', async () => {
+    reportsRpc([makeReport({ id: 'r1' })], { admin_resolve_abuse_report: { data: null, error: null } })
+    render(<MemoryRouter><AdminView /></MemoryRouter>)
+    await switchToReportsTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resolve' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Mark this report actioned?' }))
+        .getByRole('button', { name: 'Cancel' }),
+    )
+
+    expect(screen.queryByRole('dialog', { name: 'Mark this report actioned?' })).not.toBeInTheDocument()
+    expect(supabase.rpc).not.toHaveBeenCalledWith('admin_resolve_abuse_report', expect.anything())
+    expect(screen.getByText('Open')).toBeInTheDocument()
+  })
+
   it('toasts when resolving a report fails and keeps it open', async () => {
     reportsRpc([makeReport({ id: 'r1' })], { admin_resolve_abuse_report: { data: null, error: new Error('nope') } })
     render(<MemoryRouter><AdminView /></MemoryRouter>)
     await switchToReportsTab()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Resolve' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Mark this report actioned?' }))
+        .getByRole('button', { name: 'Resolve report' }),
+    )
 
     await waitFor(() => {
       expect(useToast().addToast).toHaveBeenCalledWith('Failed to update report.', 'error')
