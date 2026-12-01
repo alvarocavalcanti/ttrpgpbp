@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-01
+
+### Fixed
+
+- **Easier to tap, and the NPC manager fits a phone** — every close (×) button, the channel status bar's Save and Cancel, the composer's "replying to" and upload-error dismiss buttons, campaign-note Edit and Delete, the dice roller's shortcut pills and their star, poll question move and remove, the Back links on the privacy, terms and about pages, and the message thread Back and Delete controls now meet the comfortable 44px touch size. In the NPC manager, each NPC's name and its buttons now stack instead of sharing one crowded line, and the Add NPC field gets a full row of its own — so names stay readable and the field is easy to type on a phone.
+
 ## 2026-11-30
 
 ### Added

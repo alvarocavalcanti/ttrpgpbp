@@ -920,7 +920,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
               <button
                 type="button"
                 onClick={onCancelReply}
-                className="ml-auto p-0.5 text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400"
+                className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400"
                 aria-label="Cancel reply"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -1079,7 +1079,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
                 type="button"
                 onClick={() => setImageError(null)}
                 aria-label="Dismiss upload error"
-                className="relative shrink-0 inline-flex items-center justify-center rounded-md text-red-700 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200 after:content-[''] after:absolute after:-inset-2.5"
+                className="shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-md text-red-700 dark:text-red-400 hover:text-red-900 dark:hover:text-red-200"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

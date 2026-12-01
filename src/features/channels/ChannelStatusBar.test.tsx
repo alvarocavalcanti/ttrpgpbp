@@ -40,6 +40,13 @@ describe('ChannelStatusBar', () => {
     expect(screen.getByText('Edit').closest('button')!.className).toContain('min-h-11')
   })
 
+  it('gives the status editor Save and Cancel 44px touch targets (#853)', () => {
+    render(<ChannelStatusBar channelId="c1" statusText={null} activePlayers={[]} isGM={true} onUpdate={vi.fn()} />)
+    fireEvent.click(screen.getByText('Edit'))
+    expect(screen.getByText('Save Status').closest('button')).toHaveClass('min-h-11')
+    expect(screen.getByText('Cancel').closest('button')).toHaveClass('min-h-11')
+  })
+
   it('renders status prose from the shared proseAmber constant (P2-18)', () => {
     const { container } = render(<ChannelStatusBar channelId="c1" statusText="Initiative: Thor 18" activePlayers={[]} isGM={false} onUpdate={vi.fn()} />)
     const prose = container.querySelector('.prose')!

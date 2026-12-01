@@ -47,6 +47,7 @@ describe('ArchivedChannels', () => {
 
     render(<ArchivedChannels />, { wrapper: MemoryRouter })
     await waitFor(() => expect(screen.getByText('Archived')).toBeInTheDocument())
+    expect(screen.getByLabelText('Back to Lobby')).toHaveClass('min-h-11', 'min-w-11')
   })
 
   it('shows an empty state when there are no archived channels', async () => {

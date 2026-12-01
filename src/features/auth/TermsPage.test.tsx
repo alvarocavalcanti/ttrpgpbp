@@ -66,6 +66,7 @@ describe('TermsPage', () => {
     )
 
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveClass('min-h-11')
   })
 
   it('replaces the entry when returning to lobby so back does not re-enter the page', () => {

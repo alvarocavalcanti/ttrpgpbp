@@ -166,6 +166,7 @@ describe('DiceRoller', () => {
     expect(screen.getByText('Dice Roller')).toBeInTheDocument()
 
     // Close button
+    expect(screen.getByRole('button', { name: 'Close dice roller' })).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(screen.getByRole('button', { name: 'Close dice roller' }))
     expect(screen.queryByText('Dice Roller')).not.toBeInTheDocument()
   })
@@ -746,6 +747,12 @@ describe('DiceRoller', () => {
     expect(buttons.map(b => b.textContent)).toEqual(['1d8', '2d6+1'])
     expect(screen.getByRole('button', { name: 'Use 1d8' }).closest('span')?.className).toContain('amber')
     expect(screen.getByRole('button', { name: 'Use 2d6+1' }).closest('span')?.className).toContain('indigo')
+    // Literal 44px floor (UX audit): the whole shortcut pill and its star are
+    // touch targets, not just the text inside them.
+    expect(screen.getByRole('button', { name: 'Use 1d8' }).closest('span')?.className).toContain('min-h-11')
+    expect(screen.getByRole('button', { name: 'Use 1d8' }).className).toContain('min-h-11')
+    expect(screen.getByLabelText('Unfavorite 1d8').closest('label')?.className).toContain('h-11')
+    expect(screen.getByLabelText('Unfavorite 1d8').closest('label')?.className).toContain('w-11')
 
     const unfavorite = screen.getByRole('checkbox', { name: 'Unfavorite 1d8' })
     expect(unfavorite).toBeChecked()

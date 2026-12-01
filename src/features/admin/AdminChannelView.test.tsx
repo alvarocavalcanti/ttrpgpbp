@@ -164,6 +164,7 @@ describe('AdminChannelView', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Read-only admin view')
     expect(screen.getByText('Hello all')).toBeInTheDocument()
     expect(screen.getByText('Alice')).toBeInTheDocument()
+    expect(screen.getByLabelText('Back to admin')).toHaveClass('min-h-11', 'min-w-11')
   })
 
   it('renders no composer or message actions', async () => {

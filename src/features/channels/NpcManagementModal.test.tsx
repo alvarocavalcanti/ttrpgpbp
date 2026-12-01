@@ -76,6 +76,7 @@ describe('NpcManagementModal', () => {
     // Literal touch-target requirement (UX audit): the small icon controls
     // are real 44px boxes — asserted literally so a sizing regression fails.
     render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+    expect(screen.getByLabelText('Close NPC management')).toHaveClass('min-h-11', 'min-w-11')
     for (const label of ['Rename Goblin King', 'Choose portrait for Goblin King', 'Randomize portrait for Goblin King', 'Upload portrait for Goblin King', 'Delete Goblin King', 'Choose portrait for new NPC', 'Randomize new NPC portrait', 'Upload new NPC portrait']) {
       // The upload controls are labels wrapping a hidden input; the sizing
       // lives on the label, so climb to it when present.
@@ -92,6 +93,23 @@ describe('NpcManagementModal', () => {
     expect(cancel.className).toContain('h-11')
     expect(cancel.className).toContain('w-11')
     expect(cancel.className).toContain('justify-center')
+  })
+
+  it('stacks each NPC row and the add form so names and the input get full width (#853)', () => {
+    render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+
+    // Column on phones, single row from `sm` up: the name gets the full width
+    // instead of the ~60px left over by a 5-button action cluster.
+    const row = screen.getByText('Goblin King').closest('li')!
+    expect(row).toHaveClass('flex-col')
+    expect(row).toHaveClass('sm:flex-row')
+
+    // The action cluster wraps rather than overflowing on a 320px viewport.
+    expect(screen.getByLabelText('Rename Goblin King').parentElement).toHaveClass('flex-wrap')
+
+    // Add NPC: the text field owns a full-width row of its own.
+    expect(screen.getByLabelText('New NPC name')).toHaveClass('w-full')
+    expect(screen.getByLabelText('New NPC name')).toHaveClass('min-h-11')
   })
 
   it('inverts game-icons roster portraits but not uploaded ones', () => {

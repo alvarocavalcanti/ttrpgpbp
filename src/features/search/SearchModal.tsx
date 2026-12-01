@@ -51,7 +51,7 @@ export function SearchModal({ channelId, onClose, onJumpToMessage, subChannelId,
               <button
                 type="button"
                 onClick={onClose}
-                className="bg-white dark:bg-gray-800 rounded-md text-gray-400 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center bg-white dark:bg-gray-800 rounded-md text-gray-400 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               >
                 <span className="sr-only">Close</span>
                 <svg className="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -83,7 +83,7 @@ export function SearchModal({ channelId, onClose, onJumpToMessage, subChannelId,
                   type="button"
                   onClick={() => setScope('room')}
                   aria-pressed={scope === 'room'}
-                  className={`px-3 py-1.5 text-xs font-medium ${scope === 'room' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'}`}
+                  className={`inline-flex min-h-11 items-center px-3 py-1.5 text-xs font-medium ${scope === 'room' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'}`}
                 >
                   This room
                 </button>
@@ -91,7 +91,7 @@ export function SearchModal({ channelId, onClose, onJumpToMessage, subChannelId,
                   type="button"
                   onClick={() => setScope('channel')}
                   aria-pressed={scope === 'channel'}
-                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 dark:border-gray-600 ${scope === 'channel' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'}`}
+                  className={`inline-flex min-h-11 items-center px-3 py-1.5 text-xs font-medium border-l border-gray-300 dark:border-gray-600 ${scope === 'channel' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'}`}
                 >
                   All rooms
                 </button>

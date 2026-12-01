@@ -64,11 +64,11 @@ export function ThreadList({ selectedThreadId, onSelectThread, composeRequest }:
       <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Messages</h2>
         {isServerAdmin ? (
-          <button type="button" onClick={() => setShowNewModal(true)} className="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded hover:bg-indigo-700">
+          <button type="button" onClick={() => setShowNewModal(true)} className="inline-flex min-h-11 items-center text-sm bg-indigo-600 text-white px-3 rounded hover:bg-indigo-700">
             New
           </button>
         ) : (
-          <button type="button" onClick={() => setShowNewModal(true)} className="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded hover:bg-indigo-700">
+          <button type="button" onClick={() => setShowNewModal(true)} className="inline-flex min-h-11 items-center text-sm bg-indigo-600 text-white px-3 rounded hover:bg-indigo-700">
             Message Admin
           </button>
         )}
@@ -346,7 +346,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
         <form onSubmit={handleSubmit} className="flex flex-col h-full max-h-[90vh]">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
             <h3 id="new-thread-title" className="text-lg font-medium text-gray-900 dark:text-white">New Message</h3>
-            <button type="button" onClick={requestClose} aria-label="Close" className="text-gray-400 hover:text-gray-500">&times;</button>
+            <button type="button" onClick={requestClose} aria-label="Close" className="inline-flex min-h-11 min-w-11 items-center justify-center text-xl leading-none text-gray-400 hover:text-gray-500">&times;</button>
           </div>
           
           <div className="p-4 overflow-y-auto space-y-4">
@@ -439,7 +439,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                           onClick={() => moveQuestion(index, -1)}
                           disabled={index === 0}
                           aria-label={`Move question ${index + 1} up`}
-                          className="px-2 py-1 text-xs text-gray-600 dark:text-gray-300 disabled:opacity-40"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs text-gray-600 dark:text-gray-300 disabled:opacity-40"
                         >
                           ↑
                         </button>
@@ -448,7 +448,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                           onClick={() => moveQuestion(index, 1)}
                           disabled={index === questions.length - 1}
                           aria-label={`Move question ${index + 1} down`}
-                          className="px-2 py-1 text-xs text-gray-600 dark:text-gray-300 disabled:opacity-40"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs text-gray-600 dark:text-gray-300 disabled:opacity-40"
                         >
                           ↓
                         </button>
@@ -457,7 +457,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                           onClick={() => setQuestions(prev => prev.filter(q => q.key !== question.key))}
                           disabled={questions.length === 1}
                           aria-label={`Remove question ${index + 1}`}
-                          className="px-2 py-1 text-xs text-red-600 dark:text-red-400 disabled:opacity-40"
+                          className="inline-flex min-h-11 items-center px-2 text-xs text-red-600 dark:text-red-400 disabled:opacity-40"
                         >
                           Remove
                         </button>
@@ -526,7 +526,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                               onClick={() => removeOption(question.key, optionIndex)}
                               disabled={question.options.length <= 2}
                               aria-label={`Remove option ${optionIndex + 1} of question ${index + 1}`}
-                              className="px-2 py-1 text-xs text-red-600 dark:text-red-400 disabled:opacity-40"
+                              className="inline-flex min-h-11 items-center px-2 text-xs text-red-600 dark:text-red-400 disabled:opacity-40"
                             >
                               Remove
                             </button>

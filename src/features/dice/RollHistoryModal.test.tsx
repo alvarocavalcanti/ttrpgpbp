@@ -71,6 +71,7 @@ describe('RollHistoryModal', () => {
 
     render(<RollHistoryModal channelId="c1" onClose={vi.fn()} />)
 
+    expect(screen.getByText('Close').closest('button')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getByText('No dice rolls yet.')).toBeInTheDocument()
   })
 

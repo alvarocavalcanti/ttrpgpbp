@@ -61,6 +61,7 @@ describe('PrivacyPage', () => {
     )
 
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveClass('min-h-11')
   })
 
   it('explains access and erasure rights', () => {

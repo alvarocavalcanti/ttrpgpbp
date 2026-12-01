@@ -18,6 +18,7 @@ describe('ChangelogModal', () => {
       </MemoryRouter>
     )
     expect(screen.getByRole('dialog', { name: "What's new" })).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByLabelText('Close')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getByText('Feature One')).toBeInTheDocument()
     expect(screen.getByText('First feature.')).toBeInTheDocument()
     expect(screen.getByText('Feature Two')).toBeInTheDocument()

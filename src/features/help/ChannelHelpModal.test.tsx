@@ -19,6 +19,7 @@ describe('ChannelHelpModal', () => {
 
   it('renders topic list and first topic content', () => {
     render(<ChannelHelpModal onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Close channel help')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getAllByText('Channel Status Bar').length).toBeGreaterThan(0)
     expect(screen.getByText('Export Chat')).toBeInTheDocument()
     expect(screen.getByText('What it shows')).toBeInTheDocument()
