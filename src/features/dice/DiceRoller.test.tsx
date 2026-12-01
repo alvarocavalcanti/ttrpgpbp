@@ -751,6 +751,7 @@ describe('DiceRoller', () => {
     // touch targets, not just the text inside them.
     expect(screen.getByRole('button', { name: 'Use 1d8' }).closest('span')?.className).toContain('min-h-11')
     expect(screen.getByRole('button', { name: 'Use 1d8' }).className).toContain('min-h-11')
+    expect(screen.getByRole('button', { name: 'Use 1d8' }).className).toContain('min-w-11')
     expect(screen.getByLabelText('Unfavorite 1d8').closest('label')?.className).toContain('h-11')
     expect(screen.getByLabelText('Unfavorite 1d8').closest('label')?.className).toContain('w-11')
 

@@ -398,7 +398,7 @@ export function DiceRoller({ onRoll, popup = false, channelId, fab = false, alig
               type="button"
               onClick={() => applyNotation(n)}
               aria-label={quick ? `Quick roll ${n}` : `Use ${n}`}
-              className="inline-flex min-h-11 items-center hover:underline"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline"
             >
               {n}
             </button>

@@ -86,6 +86,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - No user data or query text in `console.*` that reaches Sentry breadcrumbs.
 - `sessionStorage`/`localStorage` failures are best-effort and never block auth.
 - 320px layout: no wrap-induced shift; reserve height for the loading→loaded dimension change.
+- Growing a fixed or sticky container's children (toast stack, banner, sheet header) can push the oldest item off a short viewport — 320px tall in landscape is the real floor. Check the container caps, scrolls, or drops items, not just the child's new size.
 - URL mirror effects must not rewrite a consumed deep-link param or stale state back into history.
 - An agent or config file that claims read-only denies the write-capable actions (edit, shell, subagent) at the permission level, not just in its description; a shell allow-list stays read-only.
 

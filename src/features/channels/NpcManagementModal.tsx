@@ -170,7 +170,11 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
                             autoFocus
                             onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') setEditingId(null) }}
                           />
-                          <button type="button" onClick={handleRename} className="inline-flex min-h-11 items-center text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 font-medium shrink-0">
+                          <button
+                            type="button"
+                            onClick={handleRename}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 font-medium shrink-0"
+                          >
                             Save
                           </button>
                         </div>

@@ -163,8 +163,8 @@ describe('CampaignNotesModal', () => {
     const { updateNote } = mockNotes()
     renderModal()
     // Literal 44px floor (UX audit): the note actions are real touch targets.
-    expect(screen.getByRole('button', { name: 'Edit' })).toHaveClass('min-h-11')
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('min-h-11')
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveClass('min-h-11', 'min-w-11')
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     const input = screen.getByLabelText('Edit note')
     fireEvent.change(input, { target: { value: '  changed  ' } })

@@ -365,14 +365,14 @@ export function CampaignNotesModal({
                               <button
                                 type="button"
                                 onClick={() => startEditing(note)}
-                                className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
                               >
                                 Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPendingDelete(note)}
-                                className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
                               >
                                 Delete
                               </button>

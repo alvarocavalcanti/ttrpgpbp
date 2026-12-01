@@ -89,6 +89,9 @@ describe('NpcManagementModal', () => {
     }
     // The cancel control exists only mid-rename.
     fireEvent.click(screen.getByLabelText('Rename Goblin King'))
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save.className).toContain('min-h-11')
+    expect(save.className).toContain('min-w-11')
     const cancel = screen.getByLabelText('Cancel rename')
     expect(cancel.className).toContain('h-11')
     expect(cancel.className).toContain('w-11')
