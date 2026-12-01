@@ -73,7 +73,7 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
   
   const { moderateMember, setAway } = useMemberModeration()
   const { setActivePlayers } = useActivePlayers()
-  const { updateCharacterAvatar } = useCharacter()
+  const { removeCharacterPortrait } = useCharacter()
 
   const startEditing = (member: ChannelMember) => {
     onEditMember(member.id)
@@ -160,19 +160,16 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
    */
   const handleRemovePortrait = async (member: ChannelMember) => {
     setError(null)
-    // #855: the confirmation keeps the intent alive for as long as the GM
-    // reads it, so the player may have uploaded a new portrait meanwhile.
-    // Never clear a picture the GM never saw.
-    const current = members.find(m => m.id === member.id)
-    if (!current) return
-    if (current.character_avatar_url !== member.character_avatar_url) {
-      setError('Their portrait changed — nothing was removed.')
-      return
-    }
+    if (!member.character_avatar_url) return
     try {
-      const updateError = await updateCharacterAvatar(member.id, null)
+      // #855: conditional on the url the GM saw. The confirmation keeps the
+      // intent alive for as long as the GM reads it, and the player can upload
+      // a replacement meanwhile — their new picture must survive.
+      const { error: updateError, conflict } = await removeCharacterPortrait(member.id, member.character_avatar_url)
       if (updateError) throw updateError
+      // The roster may be stale either way: pull the picture now on screen.
       onPortraitUpdate()
+      if (conflict) setError('Their portrait changed — nothing was removed.')
     } catch (err) {
       console.error('Error removing character portrait:', err)
       setError('Failed to remove the portrait.')

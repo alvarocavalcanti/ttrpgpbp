@@ -29,5 +29,21 @@ export function useCharacter() {
     return error
   }
 
-  return { updateCharacter, updateCharacterAvatar }
+  /**
+   * Clears a portrait only while the row still holds the url the GM saw (#855).
+   * The player can upload a replacement while the GM reads the confirmation, and
+   * a clear keyed on the member alone would wipe a picture nobody reviewed. Zero
+   * matching rows is a conflict, not a success.
+   */
+  const removeCharacterPortrait = async (memberId: string, expectedAvatarUrl: string) => {
+    const { data, error } = await supabase
+      .from('channel_members')
+      .update({ character_avatar_url: null })
+      .eq('id', memberId)
+      .eq('character_avatar_url', expectedAvatarUrl)
+      .select('id')
+    return { error, conflict: !error && (data?.length ?? 0) === 0 }
+  }
+
+  return { updateCharacter, updateCharacterAvatar, removeCharacterPortrait }
 }
