@@ -35,7 +35,7 @@ export function PrivacyPage() {
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Data controller</h2>
           <p>
             <span><DataControllerLine /></span>{' For the fastest response, use the self-serve controls in '}
-            <span className="font-medium">Settings → Account &amp; Data</span> to download or delete your data.
+            <span className="font-medium">Account → Account &amp; Data</span> to download or delete your data.
           </p>
         </section>
 
@@ -104,7 +104,7 @@ export function PrivacyPage() {
             <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">profile</code> scopes. We do
             not request access to your contacts, calendar, drive, or other Google data. We use this
             information to authenticate you and display your name and profile picture inside the
-            application. If you opt in to email updates in Settings, we also use your email address for
+            application. If you opt in to email updates on the Account page, we also use your email address for
             the purposes listed there — product updates, beta invitations, and replies to feedback or
             reports you submit. Your email is never shared or sold, and you can opt out at any time.
           </p>
@@ -113,9 +113,9 @@ export function PrivacyPage() {
         <section>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Email updates</h2>
           <p>
-            We email you only if you opt in (Settings → Email me about Role by Post), and only about
+            We email you only if you opt in (Account → Profile → Email me about Role by Post), and only about
             product updates, beta invitations, and replies to feedback or reports you submit. Account
-            and security notices may be sent without consent. You can opt out at any time in Settings.
+            and security notices may be sent without consent. You can opt out at any time on the Account page.
           </p>
         </section>
 
@@ -134,7 +134,7 @@ export function PrivacyPage() {
             </li>
             {env.VITE_GA_MEASUREMENT_ID && (
               <li>
-                <span className="font-semibold">Google Analytics</span> — optional page-view statistics so we understand which screens are used. The app asks for your permission before loading it and never loads it if you decline; you can change your choice at any time in Settings, and turning it off stops all further statistics. If you allow it, it sets first-party cookies. The app sends the page address only, never your search terms, messages, or dice rolls. Google Analytics also records standard browser and device details, session counts, and an approximate location derived from your IP address. It is only available where the operator has configured it.
+                <span className="font-semibold">Google Analytics</span> — optional page-view statistics so we understand which screens are used. The app asks for your permission before loading it and never loads it if you decline; you can change your choice at any time on the Account page, and turning it off stops all further statistics. If you allow it, it sets first-party cookies. The app sends the page address only, never your search terms, messages, or dice rolls. Google Analytics also records standard browser and device details, session counts, and an approximate location derived from your IP address. It is only available where the operator has configured it.
               </li>
             )}
             {env.VITE_SENTRY_DSN && (
@@ -166,12 +166,12 @@ export function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>
               <span className="font-semibold">Access / portability:</span>{' use '}
-              <span className="font-medium">Settings → Account &amp; Data → Download My Data</span>
+              <span className="font-medium">Account → Account &amp; Data → Download My Data</span>
               {' to export your profile, memberships, authored messages, and campaign notes as JSON.'}
             </li>
             <li>
               <span className="font-semibold">Erasure:</span>{' use '}
-              <span className="font-medium">Settings → Account &amp; Data → Delete Account</span>
+              <span className="font-medium">Account → Account &amp; Data → Delete Account</span>
               {' to permanently delete your account and personal data. Your past messages and campaign notes are kept anonymously so chat history for other players is preserved.'}
             </li>
           </ul>

@@ -58,6 +58,18 @@ describe('TermsPage', () => {
     expect(screen.getByText(/Account and security notices/)).toBeInTheDocument()
   })
 
+  it('points at the Account menu, never the old Settings path (#856)', () => {
+    render(
+      <MemoryRouter>
+        <TermsPage />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText(/in to email updates on the Account page/)).toBeInTheDocument()
+    expect(screen.getByText(/via the Account page/)).toBeInTheDocument()
+    expect(screen.queryByText(/Settings/)).toBeNull()
+  })
+
   it('links back home', () => {
     render(
       <MemoryRouter>

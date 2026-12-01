@@ -238,13 +238,14 @@ export const PublicChannelDetailRowSchema = PublicChannelRowSchema.extend({
 
 export type PublicChannelDetail = z.infer<typeof PublicChannelDetailRowSchema>
 
-// The anonymous /directory projection (#674): GM-authored name + description
-// only. The server-side projection is pinned by its own pgTAP assertion; the
-// page renders nothing but these two fields, so a widened server projection
-// cannot surface here.
+// The anonymous /directory projection (#674, #856): GM-authored name,
+// description, and game system. Member count and activity are deliberately
+// absent on every anonymous surface, and the server-side projection is pinned
+// by its own pgTAP assertion.
 export const AnonPublicChannelRowSchema = z.looseObject({
   name: z.string(),
   description: z.string().nullish(),
+  game_system: z.string().nullish(),
 })
 
 export type AnonPublicChannel = z.infer<typeof AnonPublicChannelRowSchema>

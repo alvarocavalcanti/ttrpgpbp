@@ -14,7 +14,7 @@ vi.mock('./useAdminChannelMessages', () => ({
 }))
 
 const baseChannel = {
-  id: 'c1', name: 'Strahd', game_system: 'D&D 5e', gm_id: 'u1',
+  id: 'c1', name: 'Strahd', game_system: 'shadowdark', gm_id: 'u1',
   member_count: 2, created_at: '2026-09-18T10:00:00Z',
   last_message_at: null, gm_display_name: 'Alice',
   human_sender_count: 3, human_message_count: 40,
@@ -116,6 +116,14 @@ describe('AdminChannelView', () => {
       'href',
       'https://www.example.com/notes',
     )
+  })
+
+  it('names the game system instead of showing its raw code (#856)', async () => {
+    const { container } = renderView()
+
+    expect(await screen.findByText('Strahd')).toBeInTheDocument()
+    expect(screen.getByText('Shadowdark · 2 members')).toBeInTheDocument()
+    expect(container.textContent).not.toContain('shadowdark')
   })
 
   it('shows a taken-down listing as taken down, not private (#674)', async () => {

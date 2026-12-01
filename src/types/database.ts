@@ -2047,9 +2047,10 @@ export type Database = {
         }[]
       }
       list_public_channels_anon: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_search?: string }
         Returns: {
           description: string
+          game_system: string
           name: string
         }[]
       }

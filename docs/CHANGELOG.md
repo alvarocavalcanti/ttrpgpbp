@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## 2026-12-01
 
+### Added
+
+- **Search the public games list** — the public games page now has a **Search games** box matching a game's name, its description, and its game system, and each game shows its system in plain words instead of leaving you to open it. The search covers every listed game, not only the ones already on screen.
+
 ### Changed
 
 - **Removing a player's portrait asks first** — the GM's **Remove Portrait** action in the member list now confirms before the character portrait is cleared.
@@ -12,6 +16,9 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **Channel Help is readable on a phone** — the help topics now wrap in a compact strip instead of filling the top half of the window, so tapping a topic shows its screenshot and text straight away.
+- **Game systems are named, not coded, in the Server Admin console** — the channels list and the read-only channel view say **Shadowdark** or **None (Generic)** instead of a raw identifier, and "1 members" now reads "1 member". <!-- admin-only -->
+- **The Privacy Policy and Terms point at the right menu** — both now say **Account** (with its **Profile** and **Account & Data** sections), the name the app menu actually uses, instead of the old Settings path.
 - **Wide tables read on a phone** — a wide table anywhere in the app, including the Discord and alternatives comparison pages, now scrolls sideways inside its own box instead of dragging the whole page with it, so the text and the Start button stay where they belong.
 - **Easier to tap, and the NPC manager fits a phone** — the close (×) button on every dialog and sheet, the toast dismiss, the channel status bar's Save and Cancel, the composer's "replying to" and upload-error dismiss buttons, campaign-note Edit and Delete, the dice roller's shortcut pills and their star, poll question move and remove, the Back links on the privacy, terms and about pages, and the message thread Back and Delete controls now meet the comfortable 44px touch size. In the NPC manager, each NPC's name and its buttons now stack instead of sharing one crowded line, and the Add NPC field gets a full row of its own on a phone — so names stay readable and the field is easy to type.
 

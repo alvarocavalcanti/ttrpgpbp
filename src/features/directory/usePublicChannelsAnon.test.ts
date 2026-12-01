@@ -33,11 +33,71 @@ describe('usePublicChannelsAnon', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     expect(supabase.rpc).toHaveBeenCalledWith('list_public_channels_anon', {
+      p_search: undefined,
       p_limit: 20,
       p_offset: 0,
     })
-    expect(result.current.channels).toEqual([{ name: 'Game 1', description: 'A weekly game.' }])
+    expect(result.current.channels).toEqual([
+      { name: 'Game 1', description: 'A weekly game.' },
+    ])
     expect(result.current.error).toBeNull()
+  })
+
+  it('sends the search term to the projection instead of filtering loaded rows', async () => {
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: [row(1)], error: null } as any)
+
+    const { result } = renderHook(() => usePublicChannelsAnon({ search: 'shadowdark' }))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(supabase.rpc).toHaveBeenCalledWith('list_public_channels_anon', {
+      p_search: 'shadowdark',
+      p_limit: 20,
+      p_offset: 0,
+    })
+  })
+
+  it('re-runs the first page when the search changes', async () => {
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: [row(1)], error: null } as any)
+
+    const { result, rerender } = renderHook(
+      ({ search }: { search: string }) => usePublicChannelsAnon({ search }),
+      { initialProps: { search: '' } },
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    rerender({ search: 'dungeon' })
+
+    await waitFor(() =>
+      expect(supabase.rpc).toHaveBeenLastCalledWith('list_public_channels_anon', {
+        p_search: 'dungeon',
+        p_limit: 20,
+        p_offset: 0,
+      }),
+    )
+  })
+
+  it('drops a slow response that belongs to the previous search', async () => {
+    let resolveStale!: (value: { data: unknown; error: null }) => void
+    const stalePage = new Promise<{ data: unknown; error: null }>((resolve) => {
+      resolveStale = resolve
+    })
+    vi.mocked(supabase.rpc)
+      .mockReturnValueOnce(stalePage as any) // search 'a', in flight
+      .mockResolvedValueOnce({ data: [row(2)], error: null } as any) // search 'b'
+
+    const { result, rerender } = renderHook(
+      ({ search }: { search: string }) => usePublicChannelsAnon({ search }),
+      { initialProps: { search: 'a' } },
+    )
+    rerender({ search: 'b' })
+    await waitFor(() => expect(result.current.channels.map((c) => c.name)).toEqual(['Game 2']))
+
+    await act(async () => {
+      resolveStale({ data: [row(1)], error: null })
+    })
+
+    expect(result.current.channels.map((c) => c.name)).toEqual(['Game 2'])
   })
 
   it('drops rows that fail runtime validation', async () => {
@@ -89,12 +149,32 @@ describe('usePublicChannelsAnon', () => {
     })
 
     expect(supabase.rpc).toHaveBeenLastCalledWith('list_public_channels_anon', {
+      p_search: undefined,
       p_limit: 20,
       p_offset: 20,
     })
     expect(result.current.channels).toHaveLength(21)
     expect(result.current.hasMore).toBe(false)
     expect(result.current.loadingMore).toBe(false)
+  })
+
+  it('keeps the search term on load more, so a filtered list never appends unfiltered rows', async () => {
+    vi.mocked(supabase.rpc)
+      .mockResolvedValueOnce({ data: fullPage, error: null } as any)
+      .mockResolvedValueOnce({ data: [row(21)], error: null } as any)
+
+    const { result } = renderHook(() => usePublicChannelsAnon({ search: 'dungeon' }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+
+    expect(supabase.rpc).toHaveBeenLastCalledWith('list_public_channels_anon', {
+      p_search: 'dungeon',
+      p_limit: 20,
+      p_offset: 20,
+    })
   })
 
   it('keeps the loaded games and flags loadMoreError when a page request fails', async () => {

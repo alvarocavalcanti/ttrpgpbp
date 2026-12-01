@@ -32,6 +32,27 @@ describe('ChannelHelpModal', () => {
     expect(screen.queryByText('What it shows')).not.toBeInTheDocument()
   })
 
+  it('marks the active topic as pressed for assistive tech', () => {
+    render(<ChannelHelpModal onClose={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Channel Status Bar' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Export Chat' })).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export Chat' }))
+
+    expect(screen.getByRole('button', { name: 'Export Chat' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Channel Status Bar' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('lays the topics out as a compact wrapping strip, not a full-height list', () => {
+    render(<ChannelHelpModal onClose={vi.fn()} />)
+
+    const list = screen.getByRole('list')
+    expect(list).toHaveClass('flex', 'flex-wrap')
+    // 44px touch targets survive the compact layout.
+    expect(screen.getByRole('button', { name: 'Export Chat' })).toHaveClass('min-h-11')
+  })
+
   it('shows empty state when no topics exist', () => {
     vi.mocked(getChannelHelp).mockReturnValue([])
     render(<ChannelHelpModal onClose={vi.fn()} />)

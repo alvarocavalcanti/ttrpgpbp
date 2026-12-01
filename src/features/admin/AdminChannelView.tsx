@@ -5,6 +5,7 @@ import { LinkifiedText } from '../../components/LinkifiedText'
 import { Markdown } from '../../components/Markdown'
 import { SignedImg } from '../../components/SignedImg'
 import { useAdminChannelMessages, type AdminChannelMessage } from './useAdminChannelMessages'
+import { gameSystemLabelOrRaw } from '../channels/lobbyFormat'
 import { ListingBadge } from './ListingBadge'
 import { sortMembers } from '../../lib/memberOrder'
 
@@ -177,7 +178,7 @@ export function AdminChannelView() {
           </Link>
           <div className="flex-1 min-w-0">
             <h2 className="text-lg font-semibold text-surface-900 dark:text-surface-100 truncate">{channel.name}</h2>
-            <div className="text-sm text-surface-500">{channel.game_system} · {channel.member_count} members</div>
+            <div className="text-sm text-surface-500">{gameSystemLabelOrRaw(channel.game_system)} · {channel.member_count} {channel.member_count === 1 ? 'member' : 'members'}</div>
           </div>
         </div>
         <div role="status" className="mt-3 text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 rounded px-3 py-2">

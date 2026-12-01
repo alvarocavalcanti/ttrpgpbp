@@ -162,7 +162,7 @@ export function TermsPage() {
           <p>
             In-app messages (announcements and direct messages with the server administrator) are part
             of the service and do not require additional consent. We will only send you email if you opt
-            in to email updates in Settings; you can opt out at any time there. Account and security
+            in to email updates on the Account page; you can opt out at any time there. Account and security
             notices may be sent to your email without consent. Email addresses are never shared or sold.
           </p>
         </section>
@@ -170,7 +170,7 @@ export function TermsPage() {
         <section>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">10. Termination</h2>
           <p>
-            You may terminate your account at any time via Settings. The server administrator may also terminate or suspend
+            You may terminate your account at any time via the Account page. The server administrator may also terminate or suspend
             access to our service immediately, without prior notice or liability, for any reason whatsoever, including without
             limitation if you breach the Terms.
           </p>
