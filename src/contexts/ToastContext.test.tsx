@@ -79,6 +79,7 @@ describe('ToastContext', () => {
     act(() => { screen.getByText('Add Success').click() })
     expect(screen.getByText('Success!')).toBeInTheDocument()
 
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('min-h-11', 'min-w-11')
     act(() => { screen.getByRole('button', { name: 'Close' }).click() })
     expect(screen.queryByText('Success!')).not.toBeInTheDocument()
 

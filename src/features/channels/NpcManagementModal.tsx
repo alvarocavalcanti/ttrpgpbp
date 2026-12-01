@@ -247,7 +247,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
                   placeholder="NPC name"
                   aria-label="New NPC name"
                   maxLength={MAX_NPC_NAME_LENGTH}
-                  className="w-full min-h-11 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm px-3 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="w-full min-h-11 sm:w-auto sm:min-w-0 sm:flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm px-3 focus:ring-indigo-500 focus:border-indigo-500"
                   onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
                 />
                 {newAvatar ? (
