@@ -21,6 +21,7 @@ describe('AboutPage', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'About Role by Post' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveClass('min-h-11')
     expect(screen.getByRole('link', { name: 'Alvaro Cavalcanti' })).toHaveAttribute(
       'href',
       'https://memorablenaton.es'

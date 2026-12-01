@@ -133,6 +133,7 @@ describe('IconPicker', () => {
     render(<IconPicker onPick={onPick} onClose={vi.fn()} />)
 
     const btn = await screen.findByRole('button', { name: 'wizard-face' })
+    expect(screen.getByLabelText('Close')).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(btn)
     expect(onPick).toHaveBeenCalledWith(npcIconUrl('wizard-face'))
   })

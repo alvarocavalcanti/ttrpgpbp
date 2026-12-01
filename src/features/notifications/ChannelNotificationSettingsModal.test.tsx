@@ -29,6 +29,7 @@ describe('ChannelNotificationSettingsModal', () => {
   it('renders toggles', () => {
     render(<ChannelNotificationSettingsModal channelId="c1" myMemberId="m1" onClose={vi.fn()} />)
 
+    expect(screen.getByLabelText('Close notification settings')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getByLabelText('All new messages')).toBeInTheDocument()
     expect(screen.getByLabelText('GM messages')).toBeInTheDocument()
     expect(screen.getByLabelText("It's my turn")).toBeInTheDocument()

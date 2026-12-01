@@ -392,17 +392,17 @@ export function DiceRoller({ onRoll, popup = false, channelId, fab = false, alig
         return (
           <span
             key={n}
-            className={`inline-flex items-center gap-1 rounded-full pl-3 pr-1 py-1 font-mono text-sm border-2 ${favorite ? 'text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950 border-amber-400 dark:border-amber-600' : 'text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 border-indigo-200 dark:border-indigo-800'}`}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-full pl-3 pr-1 font-mono text-sm border-2 ${favorite ? 'text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950 border-amber-400 dark:border-amber-600' : 'text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950 border-indigo-200 dark:border-indigo-800'}`}
           >
             <button
               type="button"
               onClick={() => applyNotation(n)}
               aria-label={quick ? `Quick roll ${n}` : `Use ${n}`}
-              className="hover:underline"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline"
             >
               {n}
             </button>
-            <label className="inline-flex items-center p-1 cursor-pointer">
+            <label className="inline-flex h-11 w-11 items-center justify-center cursor-pointer">
               <input
                 type="checkbox"
                 className="peer sr-only"
@@ -466,7 +466,7 @@ export function DiceRoller({ onRoll, popup = false, channelId, fab = false, alig
         <div className={`absolute ${panelBelow ? 'top-full mt-2' : 'bottom-full mb-2'} ${align === 'right' ? 'right-0' : 'left-0'} w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-4 z-50`} style={panelMaxWidth === undefined ? undefined : { maxWidth: panelMaxWidth }}>
           <div className="flex justify-between items-center mb-3">
             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Dice Roller</h3>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close dice roller" className="text-gray-400 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-400">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close dice roller" className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-400">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>

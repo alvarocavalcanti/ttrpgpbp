@@ -96,6 +96,8 @@ describe('PollThreadDetail', () => {
   it('renders the subject, audience, description, and every question', () => {
     render(<PollThreadDetail thread={mockThread} onBack={vi.fn()} />)
 
+    // Literal 44px floor (UX audit): the poll thread's back control.
+    expect(screen.getByLabelText('Back to messages')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getByText('Community feedback')).toBeInTheDocument()
     expect(screen.getByText('Poll · All users')).toBeInTheDocument()
     expect(screen.getByText('Tell us how it is going.')).toBeInTheDocument()
@@ -306,6 +308,9 @@ describe('PollThreadDetail', () => {
 
     render(<PollThreadDetail thread={mockThread} onBack={vi.fn()} />)
 
+    // Literal 44px floor (UX audit): Close Poll and delete-thread on a phone.
+    expect(screen.getByRole('button', { name: 'Close Poll' })).toHaveClass('min-h-11')
+    expect(screen.getByLabelText('Delete Thread')).toHaveClass('min-h-11', 'min-w-11')
     expect(screen.getByText("Couldn't load the poll report.")).toBeInTheDocument()
     fireEvent.click(screen.getByText('Retry'))
     expect(refetch).toHaveBeenCalled()

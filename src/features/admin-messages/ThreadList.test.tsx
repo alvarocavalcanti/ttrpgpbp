@@ -133,6 +133,8 @@ describe('ThreadList', () => {
 
     fireEvent.click(screen.getByText('New'))
     await waitFor(() => screen.getByText('New Message'))
+    expect(screen.getByText('New')).toHaveClass('min-h-11')
+    expect(screen.getByLabelText('Close')).toHaveClass('min-h-11', 'min-w-11')
 
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'My Announcement' } })
     fireEvent.change(screen.getAllByRole('textbox')[1], { target: { value: 'Hello world' } })
@@ -538,6 +540,10 @@ describe('NewThreadModal poll composer', () => {
 
   it('adds, reorders and removes questions', () => {
     openPollComposer()
+
+    // Literal 44px floor (UX audit): reordering a poll question on a phone.
+    expect(screen.getByRole('button', { name: 'Move question 1 up' })).toHaveClass('min-h-11', 'min-w-11')
+    expect(screen.getByRole('button', { name: 'Remove question 1' })).toHaveClass('min-h-11')
 
     // A single question cannot be removed or moved up.
     expect(screen.getByRole('button', { name: 'Remove question 1' })).toBeDisabled()

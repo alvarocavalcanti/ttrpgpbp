@@ -101,6 +101,10 @@ describe('ThreadDetail', () => {
     vi.mocked(useAdminMessages).mockReturnValue({ messages: [mockMessage], loading: false } as any)
     render(<ThreadDetail thread={mockThread} onBack={vi.fn()} />)
     expect(screen.getByText('Hello world')).toBeInTheDocument()
+    // Literal 44px floor (UX audit): back, delete-thread and message delete.
+    expect(screen.getByLabelText('Back to messages')).toHaveClass('min-h-11', 'min-w-11')
+    expect(screen.getByLabelText('Delete thread')).toHaveClass('min-h-11', 'min-w-11')
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('min-h-11')
   })
 
   it('inverts prose on own bubbles so text stays legible on the indigo background (#590)', () => {

@@ -92,7 +92,7 @@ export function ChannelStatusBar({ channelId, subChannelId = null, statusText, a
                   type="button"
                   onClick={handleSave}
                   disabled={isSubmitting}
-                  className="px-3 py-1 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center px-3 py-1 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 disabled:opacity-50"
                 >
                   Save Status
                 </button>
@@ -103,7 +103,7 @@ export function ChannelStatusBar({ channelId, subChannelId = null, statusText, a
                     setEditContent(statusText || '')
                   }}
                   disabled={isSubmitting}
-                  className="px-3 py-1 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-300 text-xs font-medium rounded hover:bg-amber-300 dark:hover:bg-amber-800"
+                  className="inline-flex min-h-11 items-center px-3 py-1 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-300 text-xs font-medium rounded hover:bg-amber-300 dark:hover:bg-amber-800"
                 >
                   Cancel
                 </button>

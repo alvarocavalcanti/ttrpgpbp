@@ -405,6 +405,8 @@ describe('MessageComposer', () => {
   it('cancels reply via the cancel button', () => {
     const mockOnCancelReply = vi.fn()
     render(<MessageComposer isGM={false} members={members} onSendMessage={vi.fn()} replyTo={{ id: 'm1', content: 'x', senderName: 'Hero' }} onCancelReply={mockOnCancelReply} />)
+    // Literal 44px floor (UX audit): dismissing a reply on a phone.
+    expect(screen.getByLabelText('Cancel reply')).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(screen.getByLabelText('Cancel reply'))
     expect(mockOnCancelReply).toHaveBeenCalled()
   })
@@ -988,7 +990,7 @@ describe('MessageComposer', () => {
 
     for (const chip of chips) {
       expect(chip).not.toBeNull()
-      expect(chip).toHaveClass('px-2', 'py-1', 'text-xs', 'font-medium', 'rounded-lg', 'border')
+      expect(chip).toHaveClass('px-2', 'py-1', 'text-xs', 'font-medium', 'rounded-lg', 'border', 'min-h-11')
     }
   })
 
@@ -1088,7 +1090,8 @@ describe('MessageComposer', () => {
 
     expect(await screen.findByText('Image upload failed. Please try again.')).toBeInTheDocument()
     const dismiss = screen.getByLabelText('Dismiss upload error')
-    expect(dismiss.className).toContain('after:-inset-2.5')
+    expect(dismiss.className).toContain('h-11')
+    expect(dismiss.className).toContain('w-11')
     fireEvent.click(dismiss)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })

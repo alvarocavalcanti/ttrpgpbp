@@ -153,7 +153,7 @@ export function AdminChannelView() {
       <div className="p-8 text-center">
         <p className="text-sm text-red-700 dark:text-red-300 mb-4">Couldn't load this channel.</p>
         <button type="button" onClick={() => refetchChannel()} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Retry</button>
-        <div className="mt-4"><Link to={backToAdmin} className="text-sm text-primary-600 dark:text-primary-400 hover:underline">Back to admin</Link></div>
+        <div className="mt-4"><Link to={backToAdmin} className="inline-flex min-h-11 items-center text-sm text-primary-600 dark:text-primary-400 hover:underline">Back to admin</Link></div>
       </div>
     )
   }
@@ -163,7 +163,7 @@ export function AdminChannelView() {
       <div className="p-8 text-center">
         <p className="text-surface-900 dark:text-surface-100 font-medium mb-2">Channel not found.</p>
         <p className="text-sm text-surface-500 mb-4">It may have been deleted or archived.</p>
-        <Link to={backToAdmin} className="text-sm text-primary-600 dark:text-primary-400 hover:underline">Back to admin</Link>
+        <Link to={backToAdmin} className="inline-flex min-h-11 items-center text-sm text-primary-600 dark:text-primary-400 hover:underline">Back to admin</Link>
       </div>
     )
   }
@@ -172,7 +172,7 @@ export function AdminChannelView() {
     <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden bg-white dark:bg-surface-800">
       <div className="p-4 border-b border-surface-200 dark:border-surface-700">
         <div className="flex items-center gap-3">
-          <Link to={backToAdmin} aria-label="Back to admin" className="p-2 -ml-2 text-surface-500 hover:bg-surface-100 dark:hover:bg-surface-700 rounded-full">
+          <Link to={backToAdmin} aria-label="Back to admin" className="inline-flex min-h-11 min-w-11 items-center justify-center -ml-2 text-surface-500 hover:bg-surface-100 dark:hover:bg-surface-700 rounded-full">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
           </Link>
           <div className="flex-1 min-w-0">

@@ -190,7 +190,7 @@ export function PollThreadDetail({ thread, onBack }: { thread: Thread, onBack: (
   return (
     <div className="flex flex-col h-full min-h-0 w-full bg-white dark:bg-gray-800">
       <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
-        <button type="button" onClick={onBack} aria-label="Back to messages" className="md:hidden p-2 -ml-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
+        <button type="button" onClick={onBack} aria-label="Back to messages" className="md:hidden -ml-2 inline-flex min-h-11 min-w-11 items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
         </button>
         <div className="flex-1 min-w-0">
@@ -205,12 +205,12 @@ export function PollThreadDetail({ thread, onBack }: { thread: Thread, onBack: (
           </div>
         </div>
         {isServerAdmin && poll && !closed && (
-          <button type="button" onClick={() => setConfirmAction('close')} className="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded hover:bg-indigo-700">
+          <button type="button" onClick={() => setConfirmAction('close')} className="shrink-0 inline-flex min-h-11 items-center text-sm bg-indigo-600 text-white px-3 rounded hover:bg-indigo-700">
             Close Poll
           </button>
         )}
         {isServerAdmin && (
-          <button type="button" onClick={() => setConfirmAction('thread')} className="text-red-500 hover:text-red-700 p-2" title="Delete Thread" aria-label="Delete Thread">
+          <button type="button" onClick={() => setConfirmAction('thread')} className="inline-flex min-h-11 min-w-11 items-center justify-center text-red-500 hover:text-red-700" title="Delete Thread" aria-label="Delete Thread">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
           </button>
         )}

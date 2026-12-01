@@ -123,7 +123,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400 p-1"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400"
             aria-label="Close NPC management"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -150,35 +150,41 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
             ) : (
               <ul className="space-y-2 mb-4">
                 {npcs.map(npc => (
-                  <li key={npc.id} className="flex items-center space-x-3 p-2 rounded-md bg-gray-50 dark:bg-gray-900">
-                    {npc.avatar_url ? (
-                      <Avatar className={`h-10 w-10 rounded-full flex-shrink-0 ${isNpcIconUrl(npc.avatar_url) ? 'dark:invert' : ''}`} src={npc.avatar_url} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      <div className="h-10 w-10 rounded-full bg-parchment-border dark:bg-parchment-border-dark flex items-center justify-center text-parchment-ink dark:text-parchment-ink-dark font-serif flex-shrink-0">
-                        {npc.name[0]?.toUpperCase() || '?'}
-                      </div>
-                    )}
-                    {editingId === npc.id ? (
-                      <div className="flex-1 min-w-0 flex items-center space-x-2">
-                        <input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          maxLength={MAX_NPC_NAME_LENGTH}
-                          aria-label="NPC name"
-                          className="flex-1 min-w-0 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm py-1.5 px-3 focus:ring-indigo-500 focus:border-indigo-500"
-                          autoFocus
-                          onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') setEditingId(null) }}
-                        />
-                        <button type="button" onClick={handleRename} className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 font-medium shrink-0">
-                          Save
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{npc.name}</p>
-                      </div>
-                    )}
-                    <div className="flex items-center space-x-1 flex-shrink-0">
+                  <li key={npc.id} className="flex flex-col gap-2 p-2 rounded-md bg-gray-50 dark:bg-gray-900 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+                      {npc.avatar_url ? (
+                        <Avatar className={`h-10 w-10 rounded-full flex-shrink-0 ${isNpcIconUrl(npc.avatar_url) ? 'dark:invert' : ''}`} src={npc.avatar_url} alt="" referrerPolicy="no-referrer" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-full bg-parchment-border dark:bg-parchment-border-dark flex items-center justify-center text-parchment-ink dark:text-parchment-ink-dark font-serif flex-shrink-0">
+                          {npc.name[0]?.toUpperCase() || '?'}
+                        </div>
+                      )}
+                      {editingId === npc.id ? (
+                        <div className="min-w-0 flex-1 flex items-center gap-2">
+                          <input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            maxLength={MAX_NPC_NAME_LENGTH}
+                            aria-label="NPC name"
+                            className="min-w-0 flex-1 min-h-11 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm px-3 focus:ring-indigo-500 focus:border-indigo-500"
+                            autoFocus
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') setEditingId(null) }}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleRename}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 font-medium shrink-0"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{npc.name}</p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1 sm:flex-shrink-0">
                       {editingId === npc.id ? (
                         <button type="button" onClick={() => setEditingId(null)} className="h-11 w-11 flex items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400" aria-label="Cancel rename">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -238,14 +244,14 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
 
             <div className="border-t border-gray-100 dark:border-gray-700 pt-4">
               <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wider mb-2">Add NPC</h4>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="NPC name"
                   aria-label="New NPC name"
                   maxLength={MAX_NPC_NAME_LENGTH}
-                  className="flex-1 min-w-0 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm py-1.5 px-3 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="w-full min-h-11 sm:w-auto sm:min-w-0 sm:flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm px-3 focus:ring-indigo-500 focus:border-indigo-500"
                   onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
                 />
                 {newAvatar ? (
@@ -287,7 +293,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className="shrink-0 inline-flex items-center justify-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="shrink-0 inline-flex min-h-11 items-center justify-center px-3 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                 >
                   Add
                 </button>

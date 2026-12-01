@@ -37,6 +37,7 @@ describe('SearchModal', () => {
 
   it('calls onClose when close button is clicked', () => {
     render(<SearchModal channelId="c1" onClose={mockOnClose} />)
+    expect(screen.getByText('Close').closest('button')).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(screen.getByText('Close'))
     expect(mockOnClose).toHaveBeenCalled()
   })
@@ -214,6 +215,8 @@ describe('SearchModal', () => {
 
   it('offers This room / All rooms when a room is open (#621 Phase 4)', () => {
     render(<SearchModal channelId="c1" onClose={mockOnClose} subChannelId="r1" rooms={[{ id: 'r1', name: 'OOC' }]} />)
+    expect(screen.getByRole('button', { name: 'This room' })).toHaveClass('min-h-11')
+    expect(screen.getByRole('button', { name: 'All rooms' })).toHaveClass('min-h-11')
     expect(screen.getByRole('button', { name: 'This room' })).toBeInTheDocument()
     expect(useSearch).toHaveBeenCalledWith('c1', 'r1', 'room')
     fireEvent.click(screen.getByRole('button', { name: 'All rooms' }))

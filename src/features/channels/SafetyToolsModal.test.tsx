@@ -14,6 +14,7 @@ describe('SafetyToolsModal', () => {
     vi.mocked(supabase.from).mockReturnValue({ select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }) }) } as any)
     render(<SafetyToolsModal channelId="c1" safetyToolsUrl="https://docs.google.com/doc" isGM={false} onClose={vi.fn()} />)
 
+    expect(screen.getByLabelText('Close safety tools')).toHaveClass('min-h-11', 'min-w-11')
     const link = screen.getByText('Open Safety Tools Doc')
     expect(link).toBeInTheDocument()
     expect(link.closest('a')).toHaveAttribute('href', 'https://docs.google.com/doc')

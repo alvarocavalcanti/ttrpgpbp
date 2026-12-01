@@ -25,6 +25,8 @@ describe('BottomSheet', () => {
   it('closes on the close button', () => {
     const onClose = vi.fn()
     render(<BottomSheet title="Options" onClose={onClose}>content</BottomSheet>)
+    // Literal 44px floor (UX audit): the sheet's close X is a real touch target.
+    expect(screen.getByLabelText('Close options')).toHaveClass('min-h-11', 'min-w-11')
     fireEvent.click(screen.getByLabelText('Close options'))
     expect(onClose).toHaveBeenCalled()
   })

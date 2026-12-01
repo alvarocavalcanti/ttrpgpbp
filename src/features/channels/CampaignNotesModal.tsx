@@ -195,7 +195,7 @@ export function CampaignNotesModal({
               type="button"
               onClick={requestClose}
               aria-label="Close notes"
-              className="rounded-md p-1 text-surface-400 hover:text-surface-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-surface-400 dark:hover:text-surface-300"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-surface-400 hover:text-surface-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-surface-400 dark:hover:text-surface-300"
             >
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -361,18 +361,18 @@ export function CampaignNotesModal({
                         <>
                           <p className="whitespace-pre-wrap break-words text-sm text-surface-900 dark:text-surface-100">{note.body}</p>
                           {mine && !readOnly && (
-                            <div className="mt-2 flex justify-end gap-3">
+                            <div className="mt-2 flex justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={() => startEditing(note)}
-                                className="text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-200"
                               >
                                 Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPendingDelete(note)}
-                                className="text-xs font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
                               >
                                 Delete
                               </button>
