@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **Wide tables read on a phone** — a wide table anywhere in the app, including the Discord and alternatives comparison pages, now scrolls sideways inside its own box instead of dragging the whole page with it, so the text and the Start button stay where they belong.
 - **Easier to tap, and the NPC manager fits a phone** — the close (×) button on every dialog and sheet, the toast dismiss, the channel status bar's Save and Cancel, the composer's "replying to" and upload-error dismiss buttons, campaign-note Edit and Delete, the dice roller's shortcut pills and their star, poll question move and remove, the Back links on the privacy, terms and about pages, and the message thread Back and Delete controls now meet the comfortable 44px touch size. In the NPC manager, each NPC's name and its buttons now stack instead of sharing one crowded line, and the Add NPC field gets a full row of its own on a phone — so names stay readable and the field is easy to type.
 
 ## 2026-11-30

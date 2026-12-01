@@ -26,6 +26,7 @@ export interface MarkdownImplProps {
 }
 
 type SpanProps = ComponentProps<'span'> & { node?: unknown }
+type TableProps = ComponentProps<'table'> & { node?: unknown }
 
 // Maps remarkSpoiler's `md-spoiler` spans to the interactive Spoiler
 // component. No caller passes its own `span` renderer today; if one ever
@@ -37,13 +38,27 @@ export function SpoilerSpan({ node: _node, className, children, ...rest }: SpanP
   return <span className={className} {...rest}>{children}</span>
 }
 
+// A bare table widens the document on a phone (#854). The wrapper keeps the
+// table's own layout and scrolls it sideways inside the prose column.
+// tabIndex makes that scroll reachable with a keyboard (axe's
+// scrollable-region-focusable rule).
+function ScrollableTable({ node: _node, children, ...rest }: TableProps) {
+  return (
+    <div className="overflow-x-auto" tabIndex={0}>
+      <table {...rest}>{children}</table>
+    </div>
+  )
+}
+
 export default function MarkdownImpl({ children, components, urlTransform, breaks, spoilers, headingIds }: MarkdownImplProps) {
   const plugins = [remarkGfm, ...(spoilers ? [remarkSpoiler] : []), ...(breaks ? [remarkBreaks] : [])]
   return (
     <ReactMarkdown
       remarkPlugins={plugins}
       rehypePlugins={headingIds ? [rehypeSlug] : undefined}
-      components={spoilers ? { ...components, span: SpoilerSpan } : components}
+      // `table` first so a caller-supplied renderer still wins.
+      // shortcut: such a caller loses the scroll wrapper; compose here if one appears.
+      components={{ table: ScrollableTable, ...components, ...(spoilers ? { span: SpoilerSpan } : {}) }}
       urlTransform={urlTransform}
     >
       {children}

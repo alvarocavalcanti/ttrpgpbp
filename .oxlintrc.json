@@ -69,6 +69,15 @@
       "rules": {
         "jsx-a11y/no-noninteractive-tabindex": "off"
       }
+    },
+    {
+      // Deliberate: markdown tables scroll inside an overflow-x-auto wrapper
+      // that stays keyboard-focusable (tabIndex={0}) so keyboard users can
+      // reach the overflowing columns; asserted in Markdown.test.tsx.
+      "files": ["src/components/MarkdownImpl.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": "off"
+      }
     }
   ]
 }
