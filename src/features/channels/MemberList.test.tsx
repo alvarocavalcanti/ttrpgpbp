@@ -239,6 +239,28 @@ describe('MemberList', () => {
     expect(mockOnPortraitUpdate).not.toHaveBeenCalled()
   })
 
+  it('does not clear a portrait that changed while the confirmation was open', async () => {
+    const mockUpdate = vi.fn()
+    const mockOnPortraitUpdate = vi.fn()
+    vi.mocked(supabase.from).mockReturnValue({ update: mockUpdate, insert: successInsert() } as any)
+    const oldPortrait = mockMembers.map(m => m.id === 'm2' ? { ...m, character_avatar_url: 'https://example.com/old.png' } : m)
+    const newPortrait = mockMembers.map(m => m.id === 'm2' ? { ...m, character_avatar_url: 'https://example.com/new.png' } : m)
+    const props = { isGM: true, gmId: 'u1', myUserId: 'u1', channelId: 'c1', onUpdate: vi.fn(), onPortraitUpdate: mockOnPortraitUpdate }
+
+    const { rerender } = render(<StatefulMemberList members={oldPortrait} {...props} />, { wrapper: MemoryRouter })
+
+    fireEvent.click(screen.getByTestId('menu-btn-m2'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove Portrait' }))
+
+    // The player replaces their portrait while the GM is reading the prompt.
+    rerender(<StatefulMemberList members={newPortrait} {...props} />)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Remove this portrait?' })).getByRole('button', { name: 'Remove portrait' }))
+
+    expect(await screen.findByText('Their portrait changed — nothing was removed.')).toBeInTheDocument()
+    expect(mockUpdate).not.toHaveBeenCalled()
+    expect(mockOnPortraitUpdate).not.toHaveBeenCalled()
+  })
+
   it('never offers Remove Portrait to a plain member', () => {
     const withPortrait = mockMembers.map(m => m.id === 'm2' ? { ...m, character_avatar_url: 'https://example.com/portrait.png' } : m)
 

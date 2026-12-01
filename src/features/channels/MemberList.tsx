@@ -160,6 +160,15 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
    */
   const handleRemovePortrait = async (member: ChannelMember) => {
     setError(null)
+    // #855: the confirmation keeps the intent alive for as long as the GM
+    // reads it, so the player may have uploaded a new portrait meanwhile.
+    // Never clear a picture the GM never saw.
+    const current = members.find(m => m.id === member.id)
+    if (!current) return
+    if (current.character_avatar_url !== member.character_avatar_url) {
+      setError('Their portrait changed — nothing was removed.')
+      return
+    }
     try {
       const updateError = await updateCharacterAvatar(member.id, null)
       if (updateError) throw updateError
