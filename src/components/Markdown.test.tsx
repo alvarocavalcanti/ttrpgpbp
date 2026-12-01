@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
+import type { ComponentProps } from 'react'
 
 // src/test/setup.ts swaps the `Markdown` export for MarkdownImpl globally, so
 // the real (memoized) component is reached through vi.importActual. MarkdownImpl
@@ -53,5 +54,48 @@ describe('SpoilerSpan', () => {
     unmount()
     const { container: plain } = render(<SpoilerSpan className="plain">x</SpoilerSpan>)
     expect(plain.querySelector('span.plain')?.textContent).toBe('x')
+  })
+})
+
+describe('markdown tables (#854)', () => {
+  const TABLE = ['| Best for | Character |', '| --- | --- |', '| Campaigns | Sheet link |'].join('\n')
+
+  it('wraps a GFM table in an overflow-x-auto container', async () => {
+    const { default: MarkdownImpl } = await vi.importActual<typeof import('./MarkdownImpl')>('./MarkdownImpl')
+    const { container } = render(<MarkdownImpl>{TABLE}</MarkdownImpl>)
+
+    const table = container.querySelector('table')
+    expect(table).not.toBeNull()
+    expect(table!.parentElement?.tagName).toBe('DIV')
+    expect(table!.parentElement).toHaveClass('overflow-x-auto')
+    // Keyboard users must be able to scroll the table once it overflows.
+    expect(table!.parentElement).toHaveAttribute('tabindex', '0')
+    // The cells survive the wrapper instead of being rendered twice.
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
+    expect(container.querySelectorAll('th')).toHaveLength(2)
+  })
+
+  it('does not leak react-markdown\'s node prop onto the table', async () => {
+    const { default: MarkdownImpl } = await vi.importActual<typeof import('./MarkdownImpl')>('./MarkdownImpl')
+    const { container } = render(<MarkdownImpl>{TABLE}</MarkdownImpl>)
+
+    expect(container.querySelector('table')!.hasAttribute('node')).toBe(false)
+  })
+
+  it('still honours a caller-supplied table renderer', async () => {
+    const { default: MarkdownImpl } = await vi.importActual<typeof import('./MarkdownImpl')>('./MarkdownImpl')
+    const CustomTable = ({ node: _node, ...props }: ComponentProps<'table'> & { node?: unknown }) => (
+      <table data-testid="custom-table" {...props} />
+    )
+    const { container } = render(<MarkdownImpl components={{ table: CustomTable }}>{TABLE}</MarkdownImpl>)
+
+    expect(container.querySelector('table')).toHaveAttribute('data-testid', 'custom-table')
+  })
+
+  it('leaves other markdown blocks unwrapped', async () => {
+    const { default: MarkdownImpl } = await vi.importActual<typeof import('./MarkdownImpl')>('./MarkdownImpl')
+    const { container } = render(<MarkdownImpl>{'Just a paragraph.'}</MarkdownImpl>)
+
+    expect(container.querySelector('p')?.parentElement).not.toHaveClass('overflow-x-auto')
   })
 })

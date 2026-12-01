@@ -290,4 +290,13 @@ describe('ContentPage', () => {
     renderAt('/play-by-post')
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
   })
+
+  it('scrolls the comparison table inside the article instead of the page (#854)', () => {
+    mockAuth(null)
+    const { container } = renderAt('/alternatives/rpol')
+
+    const table = container.querySelector('article table')
+    expect(table).not.toBeNull()
+    expect(table!.parentElement).toHaveClass('overflow-x-auto')
+  })
 })
