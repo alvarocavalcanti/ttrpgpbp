@@ -14,12 +14,19 @@
 // Run:  node scripts/help-screenshots/capture.mjs
 // Output: public/help-images/*.png + public/help-images/thumbs/*.webp (overwritten).
 import { chromium } from '@playwright/test'
-import { readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
 import { writeThumbs } from './thumbs.mjs'
 
 const BASE = process.env.SHOT_BASE_URL || 'http://localhost:5173'
 const OUT = process.env.SHOT_OUT || 'public/help-images'
 const PROFILE_DIR = process.env.SHOT_PROFILE_DIR || '/tmp/ttrpg-pw-profile'
+// Failure artifacts live outside OUT: writeThumbs() thumbnails every *.png in
+// OUT, so a diagnostic screenshot there would ship as a help image.
+const FAIL_DIR = process.env.SHOT_FAIL_DIR || '/tmp/ttrpg-shot-failures'
+if (resolve(FAIL_DIR) === resolve(OUT) || resolve(FAIL_DIR).startsWith(resolve(OUT) + sep)) {
+  throw new Error('SHOT_FAIL_DIR must be outside SHOT_OUT: its screenshots would become help images.')
+}
 const PASS = 'shots-pass-1'
 
 const env = Object.fromEntries(
@@ -92,6 +99,32 @@ async function closeSheets() {
   }
 }
 
+// A step that silently times out says nothing about WHICH assumption broke.
+// Keep the screen and the DOM, and name the step in the error.
+async function expectVisible(locator, label) {
+  try {
+    await locator.first().waitFor()
+  } catch (err) {
+    mkdirSync(FAIL_DIR, { recursive: true })
+    await page.screenshot({ path: `${FAIL_DIR}/${label}.png` }).catch(() => {})
+    writeFileSync(`${FAIL_DIR}/${label}.html`, await page.content().catch(() => ''))
+    // The lobby never rendering is the one failure with a cause worth guessing.
+    const hint = label.startsWith('lobby-')
+      ? ' The lobby never loaded: .env.local and the running dev server must point at the same Supabase project.'
+      : ''
+    throw new Error(
+      `step "${label}": ${err.message.split('\n')[0]} — screen + DOM in ${FAIL_DIR}.${hint}`,
+    )
+  }
+}
+
+// Which tab the lobby lands on is a UI decision that keeps changing, so every
+// capture selects its tab instead of inheriting whatever the landing state is.
+async function openLobbyTab(name) {
+  await page.getByRole('tab', { name }).click()
+  await expectVisible(page.getByRole('tabpanel', { name }), `lobby-tab-${name.replace(/\s+/g, '-').toLowerCase()}`)
+}
+
 async function openChannel() {
   await page.getByText('The Sunless Citadel').first().click()
   await page.waitForURL('**/channel/**')
@@ -100,123 +133,151 @@ async function openChannel() {
   await dismissOverlays()
 }
 
-// ── 1. Discover tab (fresh user, no channels — lands here) ───────────────
-await loginAs('shot.new@local.test')
-await page.getByText('The Ashen Vault').first().waitFor()
-await page.waitForTimeout(600)
-await page.screenshot({ path: `${OUT}/lobby-discover.png` })
-console.log('lobby-discover done')
+let captureFailed = false
+let thumbsError = null
+try {
+  // ── 1. Discover tab (fresh user, no channels) ────────────────────────────
+  await loginAs('shot.new@local.test')
+  await expectVisible(page.getByRole('tablist'), 'lobby-loaded')
+  await openLobbyTab('Discover')
+  await expectVisible(page.getByRole('button', { name: 'Open The Ashen Vault' }), 'lobby-discover')
+  // The frame also holds the platform band (#808), a second RPC that would
+  // otherwise be photographed as em-dashes — or silently as no band at all if
+  // it fails. seed.sql refreshes the cache, so a non-busy band means real numbers.
+  await expectVisible(page.locator('dl[aria-label="Platform activity"][aria-busy="false"]'), 'lobby-discover-stats')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/lobby-discover.png` })
+  console.log('lobby-discover done')
 
-// ── 1b. Empty lobby (fresh user, My Games tab) ───────────────────────────
-await page.getByRole('tab', { name: 'My Games' }).click()
-await page.waitForTimeout(500)
-await page.screenshot({ path: `${OUT}/lobby-empty.png` })
-console.log('lobby-empty done')
+  // ── 1b. Empty lobby (fresh user, My Games tab) ───────────────────────────
+  await openLobbyTab('My Games')
+  await expectVisible(page.getByTestId('empty-lobby'), 'lobby-empty')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${OUT}/lobby-empty.png` })
+  console.log('lobby-empty done')
 
-// ── 2. GM lobby with channels (GM chip, sender preview, unread pill) ─────
-await loginAs('shot.gm@local.test')
-await page.getByText('The Sunless Citadel').first().waitFor()
-await page.waitForTimeout(800)
-await page.screenshot({ path: `${OUT}/lobby-with-channels.png` })
-console.log('lobby-with-channels done')
+  // ── 2. GM lobby with channels (GM chip, sender preview, unread pill) ─────
+  await loginAs('shot.gm@local.test')
+  await expectVisible(page.getByText('The Sunless Citadel'), 'lobby-with-channels')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/lobby-with-channels.png` })
+  console.log('lobby-with-channels done')
 
-// ── 3. Channel view ──────────────────────────────────────────────────────
-await openChannel()
-await page.screenshot({ path: `${OUT}/status-bar.png` })
-console.log('status-bar done')
+  // ── 3. Channel view ──────────────────────────────────────────────────────
+  await openChannel()
+  await page.screenshot({ path: `${OUT}/status-bar.png` })
+  console.log('status-bar done')
 
-// ── 4. Sidebar ───────────────────────────────────────────────────────────
-await page.click('[aria-label^="Toggle sidebar menu"]')
-await page.waitForSelector('[data-testid="sidebar-menu"]')
-await page.waitForTimeout(600)
-// Scroll the drawer to the Notes section (#762) so the new menu group is in
-// the captured viewport.
-await page.getByRole('button', { name: 'Party Notes' }).scrollIntoViewIfNeeded()
-await page.waitForTimeout(300)
-await page.screenshot({ path: `${OUT}/sidebar.png` })
-console.log('sidebar done')
+  // ── 4. Sidebar ───────────────────────────────────────────────────────────
+  await page.click('[aria-label^="Toggle sidebar menu"]')
+  await expectVisible(page.getByTestId('sidebar-menu'), 'sidebar')
+  await page.waitForTimeout(600)
+  // Scroll the drawer to the Notes section (#762) so the new menu group is in
+  // the captured viewport.
+  await page.getByRole('button', { name: 'Party Notes' }).scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${OUT}/sidebar.png` })
+  console.log('sidebar done')
 
-// ── 4b. Campaign notes (from sidebar) ────────────────────────────────────
-await page.getByRole('button', { name: 'Party Notes' }).click()
-await page.getByRole('dialog', { name: 'Campaign Notes' }).waitFor()
-await page.waitForTimeout(800)
-await page.screenshot({ path: `${OUT}/notes.png` })
-console.log('notes done')
-await closeSheets()
-// Opening notes closes the mobile drawer; reopen it for the GM settings step.
-await page.click('[aria-label^="Toggle sidebar menu"]')
-await page.waitForTimeout(400)
+  // ── 4b. Campaign notes (from sidebar) ────────────────────────────────────
+  await page.getByRole('button', { name: 'Party Notes' }).click()
+  await expectVisible(page.getByRole('dialog', { name: 'Campaign Notes' }), 'notes')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/notes.png` })
+  console.log('notes done')
+  await closeSheets()
+  // Opening notes closes the mobile drawer; reopen it for the GM settings step.
+  await page.click('[aria-label^="Toggle sidebar menu"]')
+  await page.waitForTimeout(400)
 
-// ── 5. GM settings (from sidebar) ────────────────────────────────────────
-await page.getByRole('button', { name: 'Settings' }).last().click()
-await page.waitForTimeout(1200)
-await page.screenshot({ path: `${OUT}/gm-settings.png` })
-console.log('gm-settings done')
-await closeSheets()
+  // ── 5. GM settings (from sidebar) ────────────────────────────────────────
+  await page.getByRole('button', { name: 'Settings' }).last().click()
+  await expectVisible(page.getByRole('dialog', { name: 'Channel Settings' }), 'gm-settings')
+  await page.waitForTimeout(1200)
+  await page.screenshot({ path: `${OUT}/gm-settings.png` })
+  console.log('gm-settings done')
+  await closeSheets()
 
-// ── 6. Safety tools ──────────────────────────────────────────────────────
-await page.click('[aria-label^="Toggle sidebar menu"]')
-await page.waitForTimeout(400)
-await page.getByText('Safety Tools').last().click()
-await page.waitForTimeout(1200)
-await page.screenshot({ path: `${OUT}/safety-tools.png` })
-console.log('safety-tools done')
-await closeSheets()
+  // ── 6. Safety tools ──────────────────────────────────────────────────────
+  await page.click('[aria-label^="Toggle sidebar menu"]')
+  await page.waitForTimeout(400)
+  await page.getByText('Safety Tools').last().click()
+  await expectVisible(page.getByRole('dialog', { name: 'Safety tools' }), 'safety-tools')
+  await page.waitForTimeout(1200)
+  await page.screenshot({ path: `${OUT}/safety-tools.png` })
+  console.log('safety-tools done')
+  await closeSheets()
 
-// ── 7. Composer options + NPC mode ───────────────────────────────────────
-await page.click('[aria-label="Toggle options"]')
-await page.waitForTimeout(600)
-await page.screenshot({ path: `${OUT}/npc-composer.png` })
-console.log('npc-composer done')
-await closeSheets()
+  // ── 7. Composer options + NPC mode ───────────────────────────────────────
+  // At 360px the expanded options render as a bottom sheet, not an inline row.
+  await page.click('[aria-label="Toggle options"]')
+  await expectVisible(page.getByRole('dialog', { name: 'Options' }), 'npc-composer')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/npc-composer.png` })
+  console.log('npc-composer done')
+  await closeSheets()
 
-// ── 8. Dice roller bottom sheet ──────────────────────────────────────────
-// The marketing card sells dice pools, so capture the Successes pool mode
-// (target-number field) rather than the default Sum mode. The roller now
-// floats in the channel (no composer options step).
-await page.getByRole('button', { name: 'Open dice roller' }).click()
-await page.waitForTimeout(800)
-await page.getByRole('button', { name: 'Add d6' }).click()
-await page.getByRole('button', { name: 'Add d6' }).click()
-await page.getByRole('button', { name: 'Add d6' }).click()
-await page.getByRole('button', { name: 'Successes' }).click()
-await page.waitForTimeout(600)
-await page.screenshot({ path: `${OUT}/dice-panel.png` })
-console.log('dice-panel done')
-await closeSheets()
+  // ── 8. Dice roller bottom sheet ──────────────────────────────────────────
+  // The marketing card sells dice pools, so capture the Successes pool mode
+  // (target-number field) rather than the default Sum mode. The roller now
+  // floats in the channel (no composer options step).
+  await page.getByRole('button', { name: 'Open dice roller' }).click()
+  await expectVisible(page.getByRole('dialog', { name: 'Dice Roller' }), 'dice-panel')
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Add d6' }).click()
+  await page.getByRole('button', { name: 'Add d6' }).click()
+  await page.getByRole('button', { name: 'Add d6' }).click()
+  await page.getByRole('button', { name: 'Successes' }).click()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/dice-panel.png` })
+  console.log('dice-panel done')
+  await closeSheets()
 
-// ── 9. Ability check sheet ───────────────────────────────────────────────
-await page.locator('[title="Roll DEX Check (DC 12)"]').first().click()
-await page.waitForTimeout(800)
-await page.screenshot({ path: `${OUT}/ability-check.png` })
-console.log('ability-check done')
-await closeSheets()
+  // ── 9. Ability check sheet ───────────────────────────────────────────────
+  await page.locator('[title="Roll DEX Check (DC 12)"]').first().click()
+  await expectVisible(page.getByRole('dialog', { name: 'Roll DEX Check (DC 12)' }), 'ability-check')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/ability-check.png` })
+  console.log('ability-check done')
+  await closeSheets()
 
-// ── 10. Message action sheet ─────────────────────────────────────────────
-const actions = page.locator('[aria-label="Message actions"]').first()
-await actions.scrollIntoViewIfNeeded()
-await actions.click({ timeout: 20000 })
-await page.waitForTimeout(800)
-await page.screenshot({ path: `${OUT}/message-actions.png` })
-console.log('message-actions done')
+  // ── 10. Message action sheet ─────────────────────────────────────────────
+  const actions = page.locator('[aria-label="Message actions"]').first()
+  await actions.scrollIntoViewIfNeeded()
+  await actions.click({ timeout: 20000 })
+  await expectVisible(page.getByRole('dialog', { name: 'Message actions' }), 'message-actions')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/message-actions.png` })
+  console.log('message-actions done')
 
-// ── 11. Rooms manager (#621) ─────────────────────────────────────────────
-await closeSheets()
-await page.click('[aria-label^="Toggle sidebar menu"]')
-await page.waitForTimeout(400)
-await page.getByText('Rooms').last().click()
-await page.waitForTimeout(1200)
-// Expand the first room (#775) so the shot shows both an open row with its
-// controls and the collapsed summary rows below it.
-await page.getByRole('button', { name: /^OOC/ }).click()
-await page.waitForTimeout(400)
-await page.screenshot({ path: `${OUT}/rooms.png` })
-console.log('rooms done')
-await closeSheets()
+  // ── 11. Rooms manager (#621) ─────────────────────────────────────────────
+  await closeSheets()
+  await page.click('[aria-label^="Toggle sidebar menu"]')
+  await page.waitForTimeout(400)
+  await page.getByText('Rooms').last().click()
+  await expectVisible(page.getByRole('dialog', { name: 'Manage rooms' }), 'rooms')
+  // Expand the first room (#775) so the shot shows both an open row with its
+  // controls and the collapsed summary rows below it.
+  await page.getByRole('button', { name: /^OOC/ }).click()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${OUT}/rooms.png` })
+  console.log('rooms done')
+  await closeSheets()
 
-// Thumbs BEFORE ctx.close(): writeThumbs reuses this context when given one.
-// A re-capture always regenerates the thumbs, so they can never go stale.
-await writeThumbs({ out: OUT, context: ctx })
-
-await ctx.close()
+} catch (err) {
+  captureFailed = true
+  throw err
+} finally {
+  // A run that dies mid-way has already overwritten some PNGs. Rebuild the
+  // thumbs from what is on disk so a committed PNG never pairs with an older
+  // thumb; a failed run keeps its own error, so this one is only logged there.
+  try {
+    await writeThumbs({ out: OUT, context: ctx })
+  } catch (err) {
+    thumbsError = err
+    if (captureFailed) console.error('thumbs failed:', err.message)
+  }
+  await ctx.close()
+}
+if (thumbsError) throw thumbsError
 console.log('ALL DONE')

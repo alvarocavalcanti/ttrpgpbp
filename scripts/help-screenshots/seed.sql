@@ -179,4 +179,10 @@ begin
   -- One application waiting on the GM, so the queue and its badge have content.
   insert into public.channel_join_requests (channel_id, user_id, character_name, message, status) values
     (ch2, p3, 'Pip', 'I love a slow-burn dungeon crawl and I can post most days.', 'pending');
+
+  -- #808: the Discover shot also frames the platform band, which reads the
+  -- hourly platform_stats cache. A fresh database (or one reset just before
+  -- seeding) would photograph zeros, so recompute it from these fixtures.
+  -- Owner-only: this seeds as postgres.
+  perform public.refresh_platform_stats();
 end $$;

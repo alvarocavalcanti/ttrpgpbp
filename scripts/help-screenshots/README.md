@@ -65,8 +65,24 @@ device pixels with headroom).
 
 - `SHOT_OUT` / `SHOT_BASE_URL` env vars override the output dir and base URL.
   `SHOT_PROFILE_DIR` overrides the browser profile dir (wiped before each run).
+  `SHOT_FAIL_DIR` overrides where a failing step keeps its screen and DOM
+  (default `/tmp/ttrpg-shot-failures`; never inside `SHOT_OUT`, which would ship
+  the artifact as a help image).
+- The script selects each lobby tab explicitly instead of inheriting the landing
+  tab, and the state each step waits on is named in the error if it never
+  arrives. If a run dies at `lobby-loaded`, the most common cause is `.env.local`
+  and the running dev server pointing at different Supabase projects — a session
+  minted against one is unknown to the other. (The other cause is the shot users
+  sitting behind the terms version the re-consent gate wants: re-run the seed.)
+  Check the first with a shot-user token, sending both headers:
+  `POST $VITE_SUPABASE_URL/rest/v1/rpc/list_public_channels` with
+  `apikey: $VITE_SUPABASE_ANON_KEY` and `Authorization: Bearer <token>`,
+  body `{"p_limit":20,"p_offset":0}` — it must return the seeded listing.
 - The script resets its browser profile every run and forces light mode, so
   captures never inherit theme/session state from a previous run.
+- Capture against a freshly seeded database. Any other listed channel in your
+  local stack (a leftover E2E fixture, an old run) shows up in the Discover
+  shot, so `npm run supabase:reset` then seed before capturing.
 - The script captures the full help set; it is fine to run it all and commit
   only the images that changed.
 - These scripts are real tooling (committed), unlike the throwaway captures
