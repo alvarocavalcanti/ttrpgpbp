@@ -100,6 +100,51 @@ describe('usePublicChannelsAnon', () => {
     expect(result.current.channels.map((c) => c.name)).toEqual(['Game 2'])
   })
 
+  it('lets a new search paginate while an obsolete load more is still pending', async () => {
+    let resolveStale!: (value: { data: unknown; error: null }) => void
+    const stalePage = new Promise<{ data: unknown; error: null }>((resolve) => {
+      resolveStale = resolve
+    })
+    vi.mocked(supabase.rpc)
+      .mockResolvedValueOnce({ data: fullPage, error: null } as any) // search 'a', page 1
+      .mockReturnValueOnce(stalePage as any) // search 'a', load more, still in flight
+      .mockResolvedValueOnce({ data: fullPage, error: null } as any) // search 'b', page 1
+      .mockResolvedValueOnce({ data: [row(21)], error: null } as any) // search 'b', load more
+
+    const { result, rerender } = renderHook(
+      ({ search }: { search: string }) => usePublicChannelsAnon({ search }),
+      { initialProps: { search: 'a' } },
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    let staleCall!: Promise<void>
+    act(() => {
+      staleCall = result.current.loadMore()
+    })
+
+    rerender({ search: 'b' })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+
+    // The new search paginates although the old search's page never settled.
+    expect(supabase.rpc).toHaveBeenLastCalledWith('list_public_channels_anon', {
+      p_search: 'b',
+      p_limit: 20,
+      p_offset: 20,
+    })
+
+    await act(async () => {
+      resolveStale({ data: [row(99)], error: null })
+      await staleCall
+    })
+
+    // …and the obsolete page still cannot append to the new list.
+    expect(result.current.channels.map((c) => c.name)).not.toContain('Game 99')
+  })
+
   it('drops rows that fail runtime validation', async () => {
     vi.mocked(supabase.rpc).mockResolvedValue({
       data: [row(1), { description: 'no name' }, null],

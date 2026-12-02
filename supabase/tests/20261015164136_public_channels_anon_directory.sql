@@ -7,7 +7,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(19);
+SELECT plan(22);
 
 -- ==========================================
 -- Fixtures (owner: bypasses RLS and the lifecycle trigger)
@@ -149,6 +149,26 @@ SELECT is(
   (SELECT count(*) FROM list_public_channels_anon(p_search => '   ')),
   2::bigint,
   'A whitespace-only search matches every listed game'
+);
+
+-- #856 review: the term is a literal. Without escaping, '%' and '_' would each
+-- match every row and a trailing backslash would make the pattern invalid.
+SELECT is(
+  (SELECT count(*) FROM list_public_channels_anon(p_search => '%')),
+  0::bigint,
+  'A percent sign is matched literally, not as a wildcard'
+);
+
+SELECT is(
+  (SELECT count(*) FROM list_public_channels_anon(p_search => '_')),
+  0::bigint,
+  'An underscore is matched literally, not as a one-character wildcard'
+);
+
+SELECT is(
+  (SELECT count(*) FROM list_public_channels_anon(p_search => '\')),
+  0::bigint,
+  'A backslash is matched literally instead of escaping the pattern'
 );
 
 SELECT is(

@@ -37,8 +37,10 @@ export function usePublicChannelsAnon({
   const [refetchKey, setRefetchKey] = useState(0)
   // Invalidate an in-flight page when a retry replaces the list underneath it.
   const generationRef = useRef(0)
-  // loadMore reentry guard — the button only disables after a re-render.
-  const loadingMoreRef = useRef(false)
+  // loadMore reentry guard, owned by the generation that started the page. A
+  // generation number, not a boolean, so a new search can paginate while an
+  // obsolete page is still in flight (0 = nobody owns it).
+  const loadingMoreGenerationRef = useRef(0)
 
   const refetch = useCallback(() => {
     setError(null)
@@ -94,9 +96,11 @@ export function usePublicChannelsAnon({
   }, [enabled, search, refetchKey])
 
   const loadMore = useCallback(async () => {
-    if (loadingMoreRef.current) return
+    // The reentry guard belongs to a generation: once a new search replaces the
+    // list, its own pagination must not wait for an obsolete page to settle.
     const generation = generationRef.current
-    loadingMoreRef.current = true
+    if (loadingMoreGenerationRef.current === generation) return
+    loadingMoreGenerationRef.current = generation
     setLoadingMore(true)
     setLoadMoreError(null)
     try {
@@ -116,8 +120,12 @@ export function usePublicChannelsAnon({
       setChannels((prev) => [...prev, ...rows])
       setHasMore(rows.length === PAGE_SIZE)
     } finally {
-      loadingMoreRef.current = false
-      setLoadingMore(false)
+      // Only the request that still owns the guard may clear it: an obsolete
+      // page settling must not hide the current page's spinner.
+      if (loadingMoreGenerationRef.current === generation) {
+        loadingMoreGenerationRef.current = 0
+        setLoadingMore(false)
+      }
     }
   }, [channels.length, search])
 

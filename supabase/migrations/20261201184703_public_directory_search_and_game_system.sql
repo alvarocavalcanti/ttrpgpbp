@@ -36,20 +36,26 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
+  WITH search AS (
+    -- Visitor text is a literal, not a pattern: escape LIKE's metacharacters
+    -- so '100%' does not match every game with "100" in it and '_' is not a
+    -- one-character wildcard. Backslash first, or the escapes escape each other.
+    SELECT replace(replace(replace(btrim(p_search), '\', '\\'), '%', '\%'), '_', '\_') AS term
+  )
   SELECT c.name, c.description, c.game_system
-  FROM channels c
+  FROM channels c, search s
   WHERE c.join_mode = 'approval'
     AND NOT c.is_archived
-    -- Same free-text match as the signed-in Discover RPC: name, description,
+    -- Same free-text fields as the signed-in Discover RPC: name, description,
     -- or game system. A blank search (NULL, '', or spaces) matches everything.
     -- The system is matched by its stored id, not the label the card prints
     -- ('shadowdark', not 'Shadowdark'); the label lives in the app, so mapping
-    -- it here would duplicate that list in SQL. Discover has the same shape.
+    -- it here would duplicate that list in SQL.
     AND (
-      NULLIF(btrim(p_search), '') IS NULL
-      OR c.name ILIKE '%' || btrim(p_search) || '%'
-      OR c.description ILIKE '%' || btrim(p_search) || '%'
-      OR c.game_system ILIKE '%' || btrim(p_search) || '%'
+      NULLIF(s.term, '') IS NULL
+      OR c.name ILIKE '%' || s.term || '%'
+      OR c.description ILIKE '%' || s.term || '%'
+      OR c.game_system ILIKE '%' || s.term || '%'
     )
   -- Matches list_public_channels and the partial index added in
   -- 20261015105029_public_channels_directory_index.sql.

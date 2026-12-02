@@ -99,15 +99,29 @@ describe('DirectoryPage', () => {
     )
   })
 
-  it('keeps the search box mounted while the filtered list loads', () => {
+  it('keeps the search box focused and usable while the filtered list loads', () => {
+    const { rerender } = renderPage()
+
+    const input = screen.getByLabelText('Search games')
+    input.focus()
+    fireEvent.change(input, { target: { value: 'dungeon' } })
+
+    // A search change flips the list into its loading state. The box must keep
+    // its DOM node, its value and the caret, or the next keystroke is lost.
     mockChannels({ loading: true, channels: [] })
+    rerender(
+      <MemoryRouter>
+        <DirectoryPage />
+      </MemoryRouter>,
+    )
 
-    renderPage()
+    const stillTheSame = screen.getByLabelText('Search games')
+    expect(stillTheSame).toBe(input)
+    expect(stillTheSame).toHaveFocus()
+    expect(stillTheSame).toHaveValue('dungeon')
 
-    // A search change flips the list into its loading state; the box must not
-    // unmount or the visitor loses focus and the next keystroke.
-    expect(screen.getByLabelText('Search games')).toBeInTheDocument()
-    expect(screen.getByRole('status', { name: 'Loading games' })).toBeInTheDocument()
+    fireEvent.change(stillTheSame, { target: { value: 'dungeon deluxe' } })
+    expect(stillTheSame).toHaveValue('dungeon deluxe')
   })
 
   it('keeps the current results on screen while a new search loads', () => {
