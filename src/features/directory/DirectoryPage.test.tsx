@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { DirectoryPage } from './DirectoryPage'
@@ -30,8 +30,8 @@ function mockChannels(overrides: Record<string, unknown> = {}) {
   const refetch = vi.fn()
   vi.mocked(usePublicChannelsAnon).mockReturnValue({
     channels: [
-      { name: 'Weekly Delves', description: 'A weekly Shadowdark campaign.' },
-      { name: 'Dungeon Crawl', description: 'Old-school dungeon delving.' },
+      { name: 'Weekly Delves', description: 'A weekly Shadowdark campaign.', game_system: 'shadowdark' },
+      { name: 'Dungeon Crawl', description: 'Old-school dungeon delving.', game_system: 'none' },
     ],
     loading: false,
     loadingMore: false,
@@ -69,6 +69,83 @@ describe('DirectoryPage', () => {
     expect(screen.getByText('Weekly Delves')).toBeInTheDocument()
     expect(screen.getByText('A weekly Shadowdark campaign.')).toBeInTheDocument()
     expect(screen.getByText(/Messages and player details always stay inside the campaign/)).toBeInTheDocument()
+  })
+
+  it('labels each card with the game system in plain words', () => {
+    mockChannels({
+      channels: [
+        { name: 'Weekly Delves', description: 'Swords and sorcery.', game_system: 'shadowdark' },
+        { name: 'Dungeon Crawl', description: 'Old-school.', game_system: 'none' },
+        { name: 'Untagged Game', description: 'No system set.', game_system: null },
+      ],
+    })
+
+    renderPage()
+
+    const list = within(screen.getByRole('region', { name: 'Listed games' }))
+    expect(list.getByText('Shadowdark')).toBeInTheDocument()
+    // 'none' and a null system both read as the generic label, never a raw slug.
+    expect(list.getAllByText('None (Generic)')).toHaveLength(2)
+    expect(list.queryByText('shadowdark')).not.toBeInTheDocument()
+  })
+
+  it('sends the typed search to the list query once typing settles', async () => {
+    renderPage()
+
+    fireEvent.change(screen.getByLabelText('Search games'), { target: { value: 'dungeon' } })
+
+    await waitFor(() =>
+      expect(usePublicChannelsAnon).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'dungeon' })),
+    )
+  })
+
+  it('keeps the search box focused and usable while the filtered list loads', () => {
+    const { rerender } = renderPage()
+
+    const input = screen.getByLabelText('Search games')
+    input.focus()
+    fireEvent.change(input, { target: { value: 'dungeon' } })
+
+    // A search change flips the list into its loading state. The box must keep
+    // its DOM node, its value and the caret, or the next keystroke is lost.
+    mockChannels({ loading: true, channels: [] })
+    rerender(
+      <MemoryRouter>
+        <DirectoryPage />
+      </MemoryRouter>,
+    )
+
+    const stillTheSame = screen.getByLabelText('Search games')
+    expect(stillTheSame).toBe(input)
+    expect(stillTheSame).toHaveFocus()
+    expect(stillTheSame).toHaveValue('dungeon')
+
+    fireEvent.change(stillTheSame, { target: { value: 'dungeon deluxe' } })
+    expect(stillTheSame).toHaveValue('dungeon deluxe')
+  })
+
+  it('keeps the current results on screen while a new search loads', () => {
+    // A refined query must not blank the list and collapse the page: the rows
+    // stay until the new ones arrive, and Load more waits for that too.
+    mockChannels({ loading: true, hasMore: true })
+
+    renderPage()
+
+    expect(screen.getByText('Weekly Delves')).toBeInTheDocument()
+    expect(screen.getByText('Dungeon Crawl')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Loading games' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+  })
+
+  it('tells a searching visitor that nothing matched', async () => {
+    mockChannels({ channels: [] })
+
+    renderPage()
+    expect(screen.getByText('No games listed yet.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Search games'), { target: { value: 'nope' } })
+
+    expect(await screen.findByText('No matching games found.')).toBeInTheDocument()
   })
 
   it('never offers anything but sign-in: every card heading links to /login', () => {

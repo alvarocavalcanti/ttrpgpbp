@@ -2,7 +2,8 @@
 --   * anon has EXECUTE on no user-defined function in public (blanket sweep;
 --     extension-owned functions such as pgtap itself are excluded) — with three
 --     reviewed exceptions: list_public_channels_anon (#674 Phase 1.5), the
---     anonymous /directory projection (name + description),
+--     anonymous /directory projection (name, description, and the game system
+--     already public on /game/:id),
 --     get_public_channel_anon (#755), the anonymous /game/:id page (listing
 --     copy only), and get_platform_stats (#808), the platform totals (six
 --     scalars: games, messages, members, active/recruiting/new-this-week). All
@@ -27,10 +28,10 @@ SELECT is(
    WHERE n.nspname = 'public'
      AND p.oid NOT IN (SELECT objid FROM pg_depend WHERE deptype = 'e')
      -- The reviewed exceptions: the anonymous /directory projection
-     -- (#674 Phase 1.5, name + description), the anonymous game page
-     -- (#755, listing copy only), and the platform totals (#808, six
-     -- scalars). Each is SECURITY DEFINER and its own pgTAP file pins the
-     -- return type. Never add a fourth name here without that review.
+     -- (#674 Phase 1.5, name, description, and game system), the anonymous
+     -- game page (#755, listing copy only), and the platform totals (#808,
+     -- six scalars). Each is SECURITY DEFINER and its own pgTAP file pins
+     -- the return type. Never add a fourth name here without that review.
      AND p.proname <> 'list_public_channels_anon'
      AND p.proname <> 'get_public_channel_anon'
      AND p.proname <> 'get_platform_stats'
@@ -40,7 +41,7 @@ SELECT is(
 );
 
 SELECT is(
-  has_function_privilege('anon', 'public.list_public_channels_anon(integer,integer)', 'EXECUTE'),
+  has_function_privilege('anon', 'public.list_public_channels_anon(text,integer,integer)', 'EXECUTE'),
   true,
   'the directory projection is allowlisted for anon'
 );

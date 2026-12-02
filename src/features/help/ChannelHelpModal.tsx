@@ -46,13 +46,14 @@ export function ChannelHelpModal({ onClose, onReportBug }: ChannelHelpModalProps
           <p className="text-sm text-gray-500 dark:text-gray-400">No channel help topics available.</p>
         ) : (
           <>
-            <ul className="space-y-1 mb-4">
+            <ul className="flex flex-wrap gap-1 mb-3">
               {entries.map((entry) => (
                 <li key={entry.slug}>
                   <button
                     type="button"
                     onClick={() => setSelected(entry)}
-                    className={`block w-full text-left px-4 py-2.5 text-sm rounded-md transition-colors ${
+                    aria-pressed={entry.slug === active.slug}
+                    className={`inline-flex min-h-11 items-center whitespace-nowrap px-3 py-2 text-sm rounded-full transition-colors ${
                       entry.slug === active.slug
                         ? 'bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-medium'
                         : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'

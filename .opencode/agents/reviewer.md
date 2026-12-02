@@ -38,6 +38,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - If the room, user, channel, thread, draft, surface, or URL it started for changed while it was in flight, does the continuation still write state, error, loading, or cache? A `mountedRef` or ID match is not enough when A→B→A reuses the ID — it needs a generation/visit/identity token captured before the await and rechecked after.
 - Loading and error updates are scoped too: a superseded request's `finally` must not clear the current request's spinner, and its failure must not show an error on the current entity.
 - State owned by another entity must not be written: pagination errors, reply targets, drafts, unread holds, expanded rows.
+- Pagination and scroll guards are owned too: a boolean `loadingMore`/`scrollLocked` flag set by a superseded query must not block the current query's next page. Record the owning generation and let only that generation clear it, and reset the visible pending state (the one that disables the control) when the generation changes — otherwise the button stays disabled even though the guard is free.
 - A read that resolves after a write it started before must not overwrite it: capture the write sequence before the read and drop the result if a write landed meanwhile (a Retry re-read racing a pending save).
 
 ## 2. Tests that actually exercise the change
@@ -58,6 +59,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 ## 4. SQL, RLS, and validation
 
 - RPC input validation rejects malformed JSON: null, non-string, non-array, whitespace or tab-only, wrong types; labels and UUIDs compared in normalized form.
+- User-supplied search text is a literal, not a pattern: `\`, `%`, and `_` are escaped before the term is wrapped in `%…%` for `LIKE`/`ILIKE`, or `%` and `_` over-match (and a trailing backslash makes the pattern invalid).
 - Realtime DELETE events skip RLS — do they broadcast anything sensitive?
 - RLS tests query each table directly with a positive and a negative case; a join that masks a policy does not count.
 - Metric populations are consistent (the author is included everywhere or nowhere).

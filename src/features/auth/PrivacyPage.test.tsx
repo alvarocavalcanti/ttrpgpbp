@@ -47,10 +47,21 @@ describe('PrivacyPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText(/If you opt in to email updates in Settings/)).toBeInTheDocument()
+    expect(screen.getByText(/If you opt in to email updates on the Account page/)).toBeInTheDocument()
     expect(screen.getAllByText(/product updates, beta invitations, and replies to feedback or/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Your email is never shared or sold/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Account\s*and security notices may be sent without consent/)).toBeInTheDocument()
+  })
+
+  it('points at the Account menu, never the old Settings path (#856)', () => {
+    render(
+      <MemoryRouter>
+        <PrivacyPage />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('Account → Account & Data')).toBeInTheDocument()
+    expect(screen.queryByText(/Settings/)).toBeNull()
   })
 
   it('links back home', () => {

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LinkifiedText } from '../../components/LinkifiedText'
 import { PlatformStats } from '../../components/PlatformStats'
@@ -5,8 +6,10 @@ import { Seo } from '../../components/Seo'
 import { isPrerender } from '../../lib/automation'
 import { ROUTES } from '../../lib/publicRoutes'
 import { trackEvent } from '../../lib/analytics'
+import { useDebounce } from '../../hooks/useDebounce'
 import { useAuth } from '../auth/useAuth'
 import { usePlatformStats } from '../../hooks/usePlatformStats'
+import { gameSystemLabel } from '../channels/lobbyFormat'
 import { MarketingHeader } from '../marketing/MarketingHeader'
 import { SiteFooter } from '../marketing/SiteFooter'
 import { usePublicChannelsAnon } from './usePublicChannelsAnon'
@@ -22,8 +25,13 @@ import { usePublicChannelsAnon } from './usePublicChannelsAnon'
 export function DirectoryPage() {
   const { user } = useAuth()
   const prerender = isPrerender()
+  // #856: search is applied by the database over every listed game, so a match
+  // is found even when it sits on a page the visitor has not loaded. Typing is
+  // local until it settles, so the RPC fires per pause, not per key.
+  const [searchInput, setSearchInput] = useState('')
+  const search = useDebounce(searchInput, 300)
   const { channels, loading, loadingMore, error, loadMoreError, hasMore, refetch, loadMore } =
-    usePublicChannelsAnon({ enabled: !prerender })
+    usePublicChannelsAnon({ enabled: !prerender, search })
   // #808: platform totals sit between the intro and the listings. Its own hook
   // and its own state — a failed stats fetch must never touch the list.
   const { stats: platformStats, loading: statsLoading } = usePlatformStats({ enabled: !prerender })
@@ -73,11 +81,45 @@ export function DirectoryPage() {
         </div>
 
         <section aria-label="Listed games" className="mt-6">
+          {/* #856: the search box sits outside the loading/error branches on
+              purpose — a query change flips the list into its loading state, and
+              an input inside those branches would unmount mid-typing, losing
+              focus and swallowing the next keystroke. */}
+          <div className="mb-4">
+            <label
+              htmlFor="directorySearch"
+              className="block text-sm font-medium text-surface-700 dark:text-surface-300"
+            >
+              Search games
+            </label>
+            <div className="relative mt-1">
+              <svg
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400 dark:text-surface-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z" />
+              </svg>
+              <input
+                id="directorySearch"
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Name, description, or game system"
+                className="min-h-11 bg-white dark:bg-surface-800 block w-full pl-9 pr-3 py-2 border-surface-300 dark:border-surface-600 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm border"
+              />
+            </div>
+          </div>
+
           {/* The prerender pass contributes the intro above plus this loading
               shell — exactly what the client's first paint shows, so hydration
               matches — but never a list, an empty state, or an error that could
-              go stale between deploys. */}
-          {prerender || loading ? (
+              go stale between deploys. A refined search sets `loading` while
+              the previous rows stay, so the spinner is only for a list with
+              nothing to show yet and the page never collapses between queries. */}
+          {prerender || (loading && channels.length === 0) ? (
             <div className="flex justify-center items-center h-40" role="status" aria-label="Loading games">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 dark:border-primary-500"></div>
             </div>
@@ -98,14 +140,15 @@ export function DirectoryPage() {
             </div>
           ) : channels.length === 0 ? (
             <div className="rounded-md border border-surface-200 bg-white p-6 text-center text-sm text-surface-500 dark:border-surface-700 dark:bg-surface-800 dark:text-surface-400">
-              No games listed yet.
+              {search ? 'No matching games found.' : 'No games listed yet.'}
             </div>
           ) : (
             <>
-              <ul className="space-y-3">
+              <ul className="space-y-3" aria-busy={loading}>
                 {channels.map((channel, index) => (
-                  // The projection carries no id by design, and this list only
-                  // ever appends, so the index is a stable key here.
+                  // The projection carries no id by design, and the cards hold
+                  // no local state, so the index is a safe key here even though
+                  // a new search replaces the whole list.
                   <li key={index}>
                     {/* The description sits outside the sign-in anchor: a
                         GM-authored link inside it would nest anchors. */}
@@ -119,6 +162,9 @@ export function DirectoryPage() {
                           {channel.name}
                         </Link>
                       </h2>
+                      <p className="mt-0.5 text-xs text-surface-400 dark:text-surface-400">
+                        {gameSystemLabel(channel.game_system)}
+                      </p>
                       {channel.description && (
                         <p className="mt-1 line-clamp-3 text-sm text-surface-600 dark:text-surface-400">
                           <LinkifiedText text={channel.description} />
@@ -129,7 +175,7 @@ export function DirectoryPage() {
                 ))}
               </ul>
 
-              {hasMore && (
+              {hasMore && !loading && (
                 <div className="mt-4 space-y-2">
                   {loadMoreError && (
                     <p role="alert" className="text-center text-sm text-red-700 dark:text-red-400">

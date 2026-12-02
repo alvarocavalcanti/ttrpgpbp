@@ -148,7 +148,7 @@ describe('AdminView', () => {
     switchToChannelsTab()
 
     expect(await screen.findByText('Curse of Strahd')).toBeInTheDocument()
-    expect(screen.getByText('shadowdark')).toBeInTheDocument()
+    expect(screen.getByText('Shadowdark')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
     expect(screen.getByText('Empty')).toBeInTheDocument()
   })
@@ -287,7 +287,7 @@ describe('AdminView', () => {
     expect(screen.getByText('Gina GM')).toBeInTheDocument()
     expect(screen.getByText('gina@example.com')).toBeInTheDocument()
     expect(screen.getByText('Tom, Cora')).toBeInTheDocument()
-    expect(screen.getByText('dnd5e')).toBeInTheDocument()
+    expect(screen.getByText('Shadowdark')).toBeInTheDocument()
     // A GM with no display name still shows their email, with a dash for the name.
     expect(await screen.findByText('Nameless GM Archive')).toBeInTheDocument()
     const namelessRow = screen.getByText('Nameless GM Archive').closest('tr') as HTMLTableRowElement
@@ -1511,7 +1511,7 @@ const archivedRpc = (archivedData: any[], overrides: Record<string, any> = {}) =
 }
 
 const archived = [
-  { id: 'a1', name: 'Winter Archive', game_system: 'dnd5e', gm_id: 'u1', gm_display_name: 'Gina GM', gm_email: 'gina@example.com', member_count: 3, player_characters: ['Tom', 'Cora'], created_at: '2026-01-01T00:00:00Z', last_message_at: '2026-02-01T00:00:00Z' },
+  { id: 'a1', name: 'Winter Archive', game_system: 'shadowdark', gm_id: 'u1', gm_display_name: 'Gina GM', gm_email: 'gina@example.com', member_count: 3, player_characters: ['Tom', 'Cora'], created_at: '2026-01-01T00:00:00Z', last_message_at: '2026-02-01T00:00:00Z' },
   { id: 'a2', name: 'Orphaned Archive', game_system: 'none', gm_id: null, gm_display_name: null, gm_email: null, member_count: 0, player_characters: [], created_at: '2026-03-01T00:00:00Z', last_message_at: null },
   { id: 'a3', name: 'Nameless GM Archive', game_system: 'none', gm_id: 'u9', gm_display_name: null, gm_email: 'noname@example.com', member_count: 1, player_characters: ['Zed'], created_at: '2026-04-01T00:00:00Z', last_message_at: null },
 ]

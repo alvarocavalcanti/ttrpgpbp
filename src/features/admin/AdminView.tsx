@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BottomSheet } from '../../components/BottomSheet'
 import { MAX_ADMIN_SUSPEND_REASON_LENGTH } from '../../constants'
 import { copyToClipboard } from '../../lib/clipboard'
+import { gameSystemLabelOrRaw } from '../channels/lobbyFormat'
 import { ListingBadge } from './ListingBadge'
 import { useAdminData, type AdminChannel, type AdminUser, type AdminAbuseReport, type AdminMessageDetail } from './useAdminData'
 import { useAdminArchivedChannels } from './useAdminArchivedChannels'
@@ -889,7 +890,7 @@ export function AdminView() {
                       {visibleChannels.map(channel => (
                         <tr key={channel.id}>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-900 dark:text-surface-100"><Link to={`/admin/channels/${channel.id}`} state={{ adminSearch: location.search }} aria-label={`Open ${channel.name} read-only`} className="text-primary-600 dark:text-primary-400 hover:underline">{channel.name}</Link></td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">{channel.game_system || 'none'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">{gameSystemLabelOrRaw(channel.game_system)}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">
                             {channel.gm_id === null ? (
                               <span className="inline-flex items-center gap-2">
@@ -994,7 +995,7 @@ export function AdminView() {
                       {archivedSort.sorted.map(channel => (
                         <tr key={channel.id}>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-900 dark:text-surface-100">{channel.name}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">{channel.game_system || 'none'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">{gameSystemLabelOrRaw(channel.game_system)}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-surface-500 dark:text-surface-400">
                             {channel.gm_id === null ? (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300">

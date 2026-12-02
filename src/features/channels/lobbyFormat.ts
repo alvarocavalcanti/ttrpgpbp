@@ -8,6 +8,13 @@ export function gameSystemLabel(id: string | null | undefined): string {
   return GAME_SYSTEM_OPTIONS.find((option) => option.id === id)?.name ?? 'None (Generic)'
 }
 
+// Admin surfaces must show what the row actually stores: an id that is not a
+// known system reads as itself rather than as a real generic game (#856).
+export function gameSystemLabelOrRaw(id: string | null | undefined): string {
+  if (!id || GAME_SYSTEM_OPTIONS.some((option) => option.id === id)) return gameSystemLabel(id)
+  return id
+}
+
 // Short lobby timestamp (WhatsApp-style): HH:MM if the message is from today,
 // DD/MM/YYYY otherwise. Formatted manually (not locale/time-zone dependent) so
 // the 24-hour HH:MM is stable across browsers.

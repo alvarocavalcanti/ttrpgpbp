@@ -12,15 +12,19 @@ function toRows(data: unknown): AnonPublicChannel[] {
     .filter((row): row is AnonPublicChannel => row !== null)
 }
 
-// Data layer for the anonymous /directory (#674): list_public_channels_anon,
-// offset pagination, and nothing else — there is no search or filter on the
-// public page, so the query identity never changes.
+// Data layer for the anonymous /directory (#674, #856): list_public_channels_anon
+// with its server-side search and offset pagination. Search is applied in the
+// database, not over the rows already on screen, so a match on page 3 is found
+// before the visitor scrolls to it.
 //
 // shortcut: this is deliberately kept separate from usePublicChannels (the
 // signed-in Discover list) rather than sharing a pagination hook, so the merged
 // hook stays untouched. If a third offset-paginated list appears, or the two
 // drift, extract the shared first-page/loadMore/generation mechanics.
-export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } = {}) {
+export function usePublicChannelsAnon({
+  enabled = true,
+  search = '',
+}: { enabled?: boolean; search?: string } = {}) {
   const [channels, setChannels] = useState<AnonPublicChannel[]>([])
   const [loading, setLoading] = useState(enabled)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -33,8 +37,10 @@ export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } 
   const [refetchKey, setRefetchKey] = useState(0)
   // Invalidate an in-flight page when a retry replaces the list underneath it.
   const generationRef = useRef(0)
-  // loadMore reentry guard — the button only disables after a re-render.
-  const loadingMoreRef = useRef(false)
+  // loadMore reentry guard, owned by the generation that started the page. A
+  // generation number, not a boolean, so a new search can paginate while an
+  // obsolete page is still in flight (0 = nobody owns it).
+  const loadingMoreGenerationRef = useRef(0)
 
   const refetch = useCallback(() => {
     setError(null)
@@ -46,6 +52,11 @@ export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } 
   useEffect(() => {
     generationRef.current += 1
     const generation = generationRef.current
+    // A new query identity owns pagination: the previous list's "Loading..."
+    // state must not keep the new list's Load more disabled. Its request may
+    // still be in flight; the generation check in loadMore drops it, and its
+    // finally cannot clear this generation's spinner.
+    setLoadingMore(false)
 
     if (!enabled) {
       // The prerender pass renders the shell only: the list is fetched by the
@@ -66,6 +77,7 @@ export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } 
 
     async function fetchFirstPage() {
       const { data, error: rpcError } = await supabase.rpc('list_public_channels_anon', {
+        p_search: search || undefined,
         p_limit: PAGE_SIZE,
         p_offset: 0,
       })
@@ -86,16 +98,19 @@ export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } 
     return () => {
       mounted = false
     }
-  }, [enabled, refetchKey])
+  }, [enabled, search, refetchKey])
 
   const loadMore = useCallback(async () => {
-    if (loadingMoreRef.current) return
+    // The reentry guard belongs to a generation: once a new search replaces the
+    // list, its own pagination must not wait for an obsolete page to settle.
     const generation = generationRef.current
-    loadingMoreRef.current = true
+    if (loadingMoreGenerationRef.current === generation) return
+    loadingMoreGenerationRef.current = generation
     setLoadingMore(true)
     setLoadMoreError(null)
     try {
       const { data, error: rpcError } = await supabase.rpc('list_public_channels_anon', {
+        p_search: search || undefined,
         p_limit: PAGE_SIZE,
         p_offset: channels.length,
       })
@@ -110,10 +125,14 @@ export function usePublicChannelsAnon({ enabled = true }: { enabled?: boolean } 
       setChannels((prev) => [...prev, ...rows])
       setHasMore(rows.length === PAGE_SIZE)
     } finally {
-      loadingMoreRef.current = false
-      setLoadingMore(false)
+      // Only the request that still owns the guard may clear it: an obsolete
+      // page settling must not hide the current page's spinner.
+      if (loadingMoreGenerationRef.current === generation) {
+        loadingMoreGenerationRef.current = 0
+        setLoadingMore(false)
+      }
     }
-  }, [channels.length])
+  }, [channels.length, search])
 
   return { channels, loading, loadingMore, error, loadMoreError, hasMore, refetch, loadMore }
 }

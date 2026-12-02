@@ -102,7 +102,7 @@ Data streams → [stream] → Enhanced measurement**). Use this table to read th
 | `listing_publish` | App | A GM listed a channel (the private → listed transition, not later edits). Param `game_system` | `ChannelSettings.tsx:209` |
 | `room_create` | App | A GM created a room (#774). Params `audience` = `all`, `gm` or `private`, and `invited` = how many players were invited. Never carries room names, ids or player identities | `CreateRoomModal.tsx:84` |
 | `join_request_decide` | App | A GM approved or rejected an application. Param `decision` = `approve` or `reject` | `ChannelSettings.tsx:274` |
-| `directory_signin_click` | App | On the public `/directory`, a visitor tapped a listing to sign in | `DirectoryPage.tsx:26` |
+| `directory_signin_click` | App | On the public `/directory`, a visitor tapped a listing to sign in | `DirectoryPage.tsx:40` |
 
 The six `lobby_tab_view` → `join_request_decide` / `directory_signin_click` events form
 the discovery funnel. **Register their params as event-scoped custom dimensions** in
