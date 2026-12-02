@@ -101,28 +101,40 @@ async function closeSheets() {
 
 // A step that silently times out says nothing about WHICH assumption broke.
 // Keep the screen and the DOM, and name the step in the error.
-async function expectVisible(locator, label) {
+async function step(label, body) {
   try {
-    await locator.first().waitFor()
+    return await body()
   } catch (err) {
-    mkdirSync(FAIL_DIR, { recursive: true })
-    await page.screenshot({ path: `${FAIL_DIR}/${label}.png` }).catch(() => {})
-    writeFileSync(`${FAIL_DIR}/${label}.html`, await page.content().catch(() => ''))
+    // Collecting the artifacts is best effort: a write that fails must not
+    // replace the failure that brought us here.
+    let artifacts = `screen + DOM in ${FAIL_DIR}`
+    try {
+      mkdirSync(FAIL_DIR, { recursive: true })
+      await page.screenshot({ path: `${FAIL_DIR}/${label}.png` })
+      writeFileSync(`${FAIL_DIR}/${label}.html`, await page.content())
+    } catch (artifactErr) {
+      artifacts = `no artifacts (${artifactErr.message.split('\n')[0]})`
+    }
     // The lobby never rendering is the one failure with a cause worth guessing.
     const hint = label.startsWith('lobby-')
       ? ' The lobby never loaded: .env.local and the running dev server must point at the same Supabase project.'
       : ''
-    throw new Error(
-      `step "${label}": ${err.message.split('\n')[0]} — screen + DOM in ${FAIL_DIR}.${hint}`,
-    )
+    throw new Error(`step "${label}": ${err.message.split('\n')[0]} — ${artifacts}.${hint}`)
   }
+}
+
+async function expectVisible(locator, label) {
+  await step(label, () => locator.first().waitFor())
 }
 
 // Which tab the lobby lands on is a UI decision that keeps changing, so every
 // capture selects its tab instead of inheriting whatever the landing state is.
 async function openLobbyTab(name) {
-  await page.getByRole('tab', { name }).click()
-  await expectVisible(page.getByRole('tabpanel', { name }), `lobby-tab-${name.replace(/\s+/g, '-').toLowerCase()}`)
+  const label = `lobby-tab-${name.replace(/\s+/g, '-').toLowerCase()}`
+  await step(label, async () => {
+    await page.getByRole('tab', { name }).click()
+    await page.getByRole('tabpanel', { name }).waitFor()
+  })
 }
 
 async function openChannel() {

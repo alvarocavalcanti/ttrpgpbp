@@ -70,14 +70,22 @@ device pixels with headroom).
   the artifact as a help image).
 - The script selects each lobby tab explicitly instead of inheriting the landing
   tab, and the state each step waits on is named in the error if it never
-  arrives. If a run dies at `lobby-loaded`, the most common cause is `.env.local`
-  and the running dev server pointing at different Supabase projects — a session
-  minted against one is unknown to the other. (The other cause is the shot users
-  sitting behind the terms version the re-consent gate wants: re-run the seed.)
-  Check the first with a shot-user token, sending both headers:
-  `POST $VITE_SUPABASE_URL/rest/v1/rpc/list_public_channels` with
-  `apikey: $VITE_SUPABASE_ANON_KEY` and `Authorization: Bearer <token>`,
-  body `{"p_limit":20,"p_offset":0}` — it must return the seeded listing.
+  arrives. If a run dies at `lobby-loaded`, the browser is probably not talking
+  to the project `.env.local` names: direnv exports
+  `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, Vite prefers those over
+  `.env.local`, and this script always reads `.env.local` — so restart the dev
+  server with `unset VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY`. To confirm what
+  the page actually uses, check the Supabase host in the browser's Network tab.
+  The other cause is the shot users sitting behind the terms version the
+  re-consent gate wants: re-run the seed.
+- The seed and its access path can be checked separately, without the UI: mint a
+  shot-user token (`POST $VITE_SUPABASE_URL/auth/v1/token?grant_type=password`
+  with the `apikey` header), then POST
+  `$VITE_SUPABASE_URL/rest/v1/rpc/list_public_channels` with `apikey`,
+  `Authorization: Bearer <token>` and `{"p_limit":20,"p_offset":0}`; it must
+  return the seeded listing. That proves the seed and the RPC — not which
+  project the running frontend is on, since this call takes its URL from
+  `.env.local` too.
 - The script resets its browser profile every run and forces light mode, so
   captures never inherit theme/session state from a previous run.
 - Capture against a freshly seeded database. Any other listed channel in your
