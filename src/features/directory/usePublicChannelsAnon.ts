@@ -52,6 +52,11 @@ export function usePublicChannelsAnon({
   useEffect(() => {
     generationRef.current += 1
     const generation = generationRef.current
+    // A new query identity owns pagination: the previous list's "Loading..."
+    // state must not keep the new list's Load more disabled. Its request may
+    // still be in flight; the generation check in loadMore drops it, and its
+    // finally cannot clear this generation's spinner.
+    setLoadingMore(false)
 
     if (!enabled) {
       // The prerender pass renders the shell only: the list is fetched by the

@@ -125,6 +125,9 @@ describe('usePublicChannelsAnon', () => {
     rerender({ search: 'b' })
     await waitFor(() => expect(result.current.loading).toBe(false))
 
+    // The new list's Load more is not left disabled by the old page's spinner.
+    expect(result.current.loadingMore).toBe(false)
+
     await act(async () => {
       await result.current.loadMore()
     })
