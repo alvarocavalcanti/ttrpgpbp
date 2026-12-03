@@ -8,6 +8,7 @@ const capture = vi.hoisted(() => ({
   opts: null as {
     onNeedRefresh?: () => void
     onOfflineReady?: () => void
+    onNeedReload?: () => void
     onRegisteredSW?: (swScriptUrl: string, registration: ServiceWorkerRegistration | undefined) => void
   } | null,
   getRegistration: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('virtual:pwa-register', () => ({
   registerSW: (opts: {
     onNeedRefresh?: () => void
     onOfflineReady?: () => void
+    onNeedReload?: () => void
     onRegisteredSW?: (swScriptUrl: string, registration: ServiceWorkerRegistration | undefined) => void
   }) => {
     capture.opts = opts
@@ -31,6 +33,46 @@ vi.mock('virtual:pwa-register', () => ({
 }))
 
 vi.mock('./hardReload', () => ({ hardReload: capture.hardReload }))
+
+// In-memory MessageChannel: a reply sent on the transferred port lands on the
+// page's port. Real ports deliver asynchronously, hence the microtask.
+type FakePort = {
+  onmessage: ((event: { data: unknown }) => void) | null
+  close: () => void
+  postMessage: (data: unknown) => void
+}
+
+class FakeMessageChannel {
+  port1: FakePort
+  port2: FakePort
+
+  constructor() {
+    const port1: FakePort = { onmessage: null, close: vi.fn(), postMessage: () => {} }
+    this.port1 = port1
+    this.port2 = {
+      onmessage: null,
+      close: vi.fn(),
+      postMessage: (data: unknown) => queueMicrotask(() => port1.onmessage?.({ data })),
+    }
+  }
+}
+
+// A waiting worker that answers the build query with `build`; null means it
+// never answers (a worker deployed before the handshake existed).
+function waitingWorker(build: string | null) {
+  return {
+    state: 'installed',
+    postMessage: vi.fn((message: unknown, transfer?: unknown[]) => {
+      if (build === null) return
+      if ((message as { type?: string } | undefined)?.type !== 'GET_BUILD') return
+      const port = transfer?.[0] as FakePort | undefined
+      port?.postMessage({ type: 'SW_BUILD', build })
+    }),
+    addEventListener: vi.fn(),
+  }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 let pwaUpdate: typeof import('./pwaUpdate')
 
@@ -65,11 +107,13 @@ beforeEach(async () => {
   // marker from an earlier test would look like a failed update.
   localStorage.clear()
   sessionStorage.clear()
+  vi.stubGlobal('MessageChannel', FakeMessageChannel)
   pwaUpdate = await import('./pwaUpdate')
 })
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('pwaUpdate store', () => {
@@ -78,10 +122,155 @@ describe('pwaUpdate store', () => {
     expect(result.current).toBe('idle')
   })
 
-  it('flips to update-available when a new worker is waiting', async () => {
+  it('flips to update-available when the waiting worker is a different build', async () => {
     const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
-    await act(async () => capture.opts?.onNeedRefresh?.())
+    capture.getRegistration.mockResolvedValue({ waiting: waitingWorker('build-other') })
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
     expect(result.current).toBe('update-available')
+  })
+
+  it('stays idle when the waiting worker is the build already running', async () => {
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    const waiting = waitingWorker(pwaUpdate.APP_BUILD)
+    capture.getRegistration.mockResolvedValue({ waiting })
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('idle')
+    // The page already matches the worker, so it takes over without a prompt
+    // and the precache stays aligned.
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    // workbox-window must not bounce this page for its own silent activation,
+    // but a real controller change afterwards still reloads it.
+    capture.opts?.onNeedReload?.()
+    expect(capture.hardReload).not.toHaveBeenCalled()
+    capture.opts?.onNeedReload?.()
+    expect(capture.hardReload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads a stale page when another tab activates the new worker', () => {
+    // No silent activation here: this tab's page is older than the worker.
+    capture.opts?.onNeedReload?.()
+    expect(capture.hardReload).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets reloadToUpdate own the reload instead of workbox', async () => {
+    capture.getRegistration.mockResolvedValue(undefined)
+    await act(async () => pwaUpdate.reloadToUpdate())
+    capture.opts?.onNeedReload?.()
+    expect(capture.hardReload).not.toHaveBeenCalled()
+    // Finish the reload so its 3s self-heal timer cannot leak into a later test.
+    const onChange = capture.addEventListener.mock.calls.find(([type]) => type === 'controllerchange')?.[1]
+    await act(async () => onChange())
+  })
+
+  it('shows the banner when the waiting worker never answers', async () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    capture.getRegistration.mockResolvedValue({ waiting: waitingWorker(null) })
+    act(() => {
+      capture.opts?.onNeedRefresh?.()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('shows the banner when there is no registration to inspect', async () => {
+    capture.getRegistration.mockResolvedValue(undefined)
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('shows the banner when the registration has no waiting worker', async () => {
+    capture.getRegistration.mockResolvedValue({ waiting: null })
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('shows the banner when the worker replies with no usable build', async () => {
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    const waiting = {
+      state: 'installed',
+      postMessage: vi.fn((_message: unknown, transfer?: unknown[]) => {
+        const port = transfer?.[0] as FakePort | undefined
+        queueMicrotask(() => port?.postMessage({ type: 'SOMETHING_ELSE' }))
+        queueMicrotask(() => port?.postMessage({ type: 'SW_BUILD', build: 42 }))
+      }),
+      addEventListener: vi.fn(),
+    }
+    capture.getRegistration.mockResolvedValue({ waiting })
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('runs a single build query while one is already in flight', async () => {
+    vi.useFakeTimers()
+    capture.getRegistration.mockResolvedValue({ waiting: waitingWorker(null) })
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(capture.getRegistration).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('shows the banner when the worker channel cannot be used', async () => {
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    capture.getRegistration.mockResolvedValue({
+      waiting: {
+        state: 'installed',
+        postMessage: vi.fn(() => {
+          throw new DOMException('gone', 'InvalidStateError')
+        }),
+        addEventListener: vi.fn(),
+      },
+    })
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+  })
+
+  it('never downgrades an in-flight update reload back to the prompt', async () => {
+    capture.getRegistration.mockResolvedValue(undefined)
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    await act(async () => pwaUpdate.reloadToUpdate())
+    const queriesBefore = capture.getRegistration.mock.calls.length
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('updating')
+    expect(capture.getRegistration).toHaveBeenCalledTimes(queriesBefore)
+    // Finish the reload so its 3s self-heal timer cannot leak into a later test.
+    const onChange = capture.addEventListener.mock.calls.find(([type]) => type === 'controllerchange')?.[1]
+    await act(async () => onChange())
   })
 
   it('flips to offline-ready on first install', async () => {

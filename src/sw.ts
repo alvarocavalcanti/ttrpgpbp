@@ -195,6 +195,14 @@ self.addEventListener('message', (event) => {
     return
   }
 
+  // The page asks which build this worker belongs to before offering an update
+  // (src/lib/pwaUpdate.ts). A worker installed from the build the page already
+  // runs is not an update, so its banner must stay hidden.
+  if (data?.type === 'GET_BUILD') {
+    event.ports[0]?.postMessage({ type: 'SW_BUILD', build: __APP_BUILD__ })
+    return
+  }
+
   if (data?.type !== 'CLOSE_CHANNEL_NOTIFICATIONS' || !data.channelId) return
 
   event.waitUntil(

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-03
+
+### Fixed
+
+- **The "new version" notice only shows when there really is one** — opening the app after an update used to leave the "New version available, reload to update" banner on screen even though you were already on the latest version, and reloading changed nothing. The banner now appears only when the app can confirm the copy you are using is behind the published one.
+
 ## 2026-12-01
 
 ### Added

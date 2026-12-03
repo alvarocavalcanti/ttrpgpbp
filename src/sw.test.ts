@@ -48,9 +48,9 @@ function dispatchPush(payload: Record<string, unknown> | null, jsonImpl?: () => 
   return waitUntil
 }
 
-function dispatchMessage(payload: unknown) {
+function dispatchMessage(payload: unknown, ports: Array<{ postMessage: ReturnType<typeof vi.fn> }> = []) {
   const waitUntil = vi.fn((p: Promise<unknown>) => p)
-  messageHandler?.({ data: payload, waitUntil })
+  messageHandler?.({ data: payload, waitUntil, ports })
   return waitUntil
 }
 
@@ -313,6 +313,19 @@ describe('sw message handler skips waiting on update prompt', () => {
   it('ignores other message types without skipping', () => {
     dispatchMessage({ type: 'CLOSE_CHANNEL_NOTIFICATIONS', channelId: 'c1' })
     expect(skipWaiting).not.toHaveBeenCalled()
+  })
+})
+
+describe('sw build handshake', () => {
+  it('reports the build it was compiled from over the reply port', () => {
+    const port = { postMessage: vi.fn() }
+    const waitUntil = dispatchMessage({ type: 'GET_BUILD' }, [port])
+    expect(port.postMessage).toHaveBeenCalledWith({ type: 'SW_BUILD', build: __APP_BUILD__ })
+    expect(waitUntil).not.toHaveBeenCalled()
+  })
+
+  it('does not throw when the page sent no reply port', () => {
+    expect(() => dispatchMessage({ type: 'GET_BUILD' })).not.toThrow()
   })
 })
 

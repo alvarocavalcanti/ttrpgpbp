@@ -11,6 +11,12 @@ const KEY_BUILD = 'pwa-build'
 const KEY_PENDING = 'pwa-update-pending'
 const SESSION_HEAL = 'pwa-heal-attempted'
 
+// Build handshake with a waiting worker (see handleUpdateReady): the banner
+// must only offer an update the page is not already running.
+const MSG_GET_BUILD = 'GET_BUILD'
+const MSG_SW_BUILD = 'SW_BUILD'
+const BUILD_QUERY_TIMEOUT = 1000
+
 // Chrome throttles its own service-worker update checks (~24h); a WebAPK
 // resumed from background may never re-check, so the app re-checks on resume.
 const UPDATE_CHECK_INTERVAL = 60_000
@@ -51,6 +57,10 @@ function setStatus(next: PwaUpdateStatus) {
 
 const getSnapshot = () => status
 const getServerSnapshot: () => PwaUpdateStatus = () => 'idle'
+
+// Read through a call: a direct `status === 'updating'` comparison narrows the
+// module variable for the rest of an async function, hiding later transitions.
+const isUpdating = () => status === 'updating'
 
 // Boot handshake (issue #601): verifies an update reload actually landed on a
 // new build. `stored` is the last confirmed build, `pending` the build an
@@ -142,13 +152,100 @@ function checkForUpdate() {
   })
 }
 
+// Asks a waiting worker which build it was compiled from. Resolves `null` when
+// it cannot answer — a worker deployed before this handshake existed, a broken
+// channel — so the caller falls back to the banner rather than hiding a real
+// update.
+export function askWorkerBuild(
+  worker: ServiceWorker,
+  timeoutMs = BUILD_QUERY_TIMEOUT,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    let channel: MessageChannel | undefined
+    let timer: number | undefined
+    let settled = false
+    const settle = (build: string | null) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      channel?.port1.close()
+      channel?.port2.close()
+      resolve(build)
+    }
+    try {
+      channel = new MessageChannel()
+      channel.port1.onmessage = (event: MessageEvent) => {
+        const data = event.data as { type?: string; build?: unknown } | undefined
+        if (data?.type !== MSG_SW_BUILD) return
+        settle(typeof data.build === 'string' && data.build !== '' ? data.build : null)
+      }
+      timer = window.setTimeout(() => settle(null), timeoutMs)
+      worker.postMessage({ type: MSG_GET_BUILD }, [channel.port2])
+    } catch {
+      settle(null)
+    }
+  })
+}
+
+let updateQueryInFlight = false
+// Set when this page lets a same-build worker activate: workbox-window's
+// controller-change reload is skipped once for it.
+let skipNextReload = false
+// Set by reloadToUpdate, which drives its own reload.
+let reloading = false
+
+// workbox-window prompts whenever a worker is waiting, but a worker installed
+// from the build the page already runs is not an update: navigation is
+// network-first (src/sw.ts), so a fresh open serves the new shell long before
+// the old worker is replaced, and the banner would ask the user to reload onto
+// the code they are looking at. Only a different build is worth
+// prompting for; the equal-build worker is let through silently so the
+// precache stays aligned with the running page.
+async function handleUpdateReady() {
+  if (isUpdating() || updateQueryInFlight) return
+  updateQueryInFlight = true
+  try {
+    const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined)
+    // reloadToUpdate may have run while the query was in flight: never
+    // downgrade "Updating…" back to the prompt.
+    if (isUpdating()) return
+    const waiting = registration?.waiting
+    const build = waiting ? await askWorkerBuild(waiting) : null
+    if (isUpdating()) return
+    if (waiting && build === APP_BUILD) {
+      // This activation is ours: the page already runs that build, so it must
+      // not bounce (see onNeedReload). Other tabs still reload on it as before.
+      skipNextReload = true
+      try {
+        waiting.postMessage({ type: 'SKIP_WAITING' })
+      } catch {
+        skipNextReload = false
+      }
+      return
+    }
+    setStatus('update-available')
+  } finally {
+    updateQueryInFlight = false
+  }
+}
+
 function register() {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
   bootHandshake()
   registerSW({
     immediate: true,
-    onNeedRefresh: () => setStatus('update-available'),
+    onNeedRefresh: () => void handleUpdateReady(),
     onOfflineReady: () => setStatus('offline-ready'),
+    // reloadToUpdate drives its own reload. A controller change it did not ask
+    // for — another tab silently taking over a stale page here — must reload
+    // this one, or its old chunks 404 against the new precache.
+    onNeedReload: () => {
+      if (skipNextReload || reloading) {
+        skipNextReload = false
+        return
+      }
+      hardReload()
+    },
     onRegisteredSW: (_swScriptUrl, registration) => {
       swRegistration = registration ?? undefined
     },
@@ -159,8 +256,6 @@ function register() {
   window.addEventListener('online', checkForUpdate)
 }
 register()
-
-let reloading = false
 
 // Tap the prompt CTA. Do NOT lean on workbox-window's `controlling` event:
 // when the PWA has been backgrounded for a while, Chrome on Android may freeze
