@@ -20,7 +20,12 @@ deploy.
 
 - [ ] **Search Console → Pages (coverage).** Confirm the public routes are
   indexed and there are no "Crawled — currently not indexed" surprises. Fix a
-  route that is not indexed before writing new content.
+  route that is not indexed before writing new content. The **Blocked by
+  robots.txt** list should only hold app/auth routes (`/login`, `/join/*`,
+  `/channel/*`, `/admin/*`, `/messages`, `/settings`, `/notifications`,
+  `/archived`, `/changelog`, `/about`, `/app-shell`); `/game/:id` pages should
+  appear as **Excluded by noindex** (the noindex is rendered by the app, so this
+  needs Google to render the page). Anything else is a regression.
 - [ ] **Search Console → Performance.** Look at the top queries and pages over
   the last 28 days. Note queries with impressions but a low click-through rate —
   those are title/description candidates.
@@ -43,5 +48,7 @@ deploy.
 1. Check it is listed in `PUBLIC_ROUTES` and appears in `dist/sitemap.xml`.
 2. Confirm it is not caught by an app-shell rewrite in `public/_redirects` or a
    `robots.txt` disallow (see `robotsDisallowPaths` in `src/lib/publicRoutes.ts`).
+   `robots.txt` matches by raw prefix, so a rule for `/game` would also block
+   `/game-systems/*` — check with `isDisallowedByRobots`.
 3. Re-run `npm run build:seo && npm run seo:verify` and inspect the generated
    HTML for a single `<h1>`, a canonical link, and the expected JSON-LD.

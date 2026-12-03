@@ -16,7 +16,7 @@ import { usePublicChannelAnonDetail } from './usePublicChannelAnonDetail'
  * projection and are pointed at sign-in; signed-in visitors get the same
  * apply/pending/member states as the Discover sheet, so the link lands
  * somewhere useful at any auth state. Not indexable — /directory stays the
- * public, prerendered surface (the route is in APP_ROUTE_KEYS).
+ * public, prerendered surface; this page ships `Seo noindex` instead.
  */
 export function GameDetailPage() {
   const { id } = useParams<{ id: string }>()

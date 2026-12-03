@@ -4,6 +4,8 @@ import {
   buildSitemap,
   canonicalUrl,
   escapeXml,
+  parseDisallowPaths,
+  parseSitemapPaths,
   siteJsonLd,
 } from './seo'
 
@@ -52,6 +54,28 @@ describe('buildRobots', () => {
     expect(txt).toContain('Disallow: /login')
     expect(txt).toContain('Disallow: /app-shell')
     expect(txt).toContain('Sitemap: https://rolebypost.com/sitemap.xml')
+  })
+})
+
+describe('parseDisallowPaths', () => {
+  it('reads the Disallow rules and ignores the other directives', () => {
+    const txt = buildRobots(SITE, ['/login', '/app-shell'])
+    expect(parseDisallowPaths(txt)).toEqual(['/login', '/app-shell'])
+  })
+
+  it('returns nothing for an empty file', () => {
+    expect(parseDisallowPaths('')).toEqual([])
+  })
+})
+
+describe('parseSitemapPaths', () => {
+  it('turns absolute locations into paths', () => {
+    const xml = buildSitemap([{ path: '/' }, { path: '/features' }], SITE)
+    expect(parseSitemapPaths(xml)).toEqual(['/', '/features'])
+  })
+
+  it('keeps a malformed location so the caller can report it', () => {
+    expect(parseSitemapPaths('<urlset><url><loc></loc></url></urlset>')).toEqual([''])
   })
 })
 

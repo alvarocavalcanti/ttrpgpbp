@@ -52,6 +52,27 @@ export function buildRobots(siteUrl: string, disallow: string[]): string {
   return lines.join('\n')
 }
 
+// Crawl-file readers for the build verifier: they parse what buildRobots and
+// buildSitemap wrote, so the sitemap and robots.txt can be checked against each
+// other after the build.
+export function parseDisallowPaths(robotsTxt: string): string[] {
+  return robotsTxt
+    .split('\n')
+    .filter((line) => line.startsWith('Disallow:'))
+    .map((line) => line.slice('Disallow:'.length).trim())
+}
+
+export function parseSitemapPaths(sitemapXml: string): string[] {
+  return [...sitemapXml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => {
+    try {
+      return new URL(loc).pathname
+    } catch {
+      // Keep the raw value so the caller can report a malformed <loc>.
+      return loc
+    }
+  })
+}
+
 // Schema.org JSON-LD for the landing page. `SoftwareApplication` is declared
 // free (the app has no paid tier).
 export function siteJsonLd(siteUrl: string): Record<string, unknown>[] {

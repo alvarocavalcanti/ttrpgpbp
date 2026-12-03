@@ -6,7 +6,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PUBLIC_ROUTES } from '../../src/lib/publicRoutes.ts'
+import { PUBLIC_ROUTES, isDisallowedByRobots } from '../../src/lib/publicRoutes.ts'
+import { parseDisallowPaths, parseSitemapPaths } from '../../src/lib/seo.ts'
 import { jsonLdForRoute } from '../../src/lib/structuredData.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -75,8 +76,29 @@ for (const route of PUBLIC_ROUTES) {
   }
 }
 
-for (const required of ['robots.txt', 'sitemap.xml', '404.html', '_redirects', 'app-shell/index.html']) {
+for (const required of ['404.html', '_redirects', 'app-shell/index.html']) {
   read(required)
+}
+
+// The sitemap asks for indexing; robots.txt must not refuse it. This is the
+// check that catches a prefix rule (e.g. `/game`) swallowing a public route.
+// `read()` returns '' for an empty file, so emptiness is an error of its own:
+// an empty robots.txt allows every app route through.
+const robotsTxt = read('robots.txt')
+const sitemapXml = read('sitemap.xml')
+if (robotsTxt !== null && robotsTxt.trim() === '') errors.push('robots.txt: empty')
+if (sitemapXml !== null && sitemapXml.trim() === '') errors.push('sitemap.xml: empty')
+if (robotsTxt && sitemapXml) {
+  const disallow = parseDisallowPaths(robotsTxt)
+  const paths = parseSitemapPaths(sitemapXml)
+  if (paths.length === 0) errors.push('sitemap.xml: no <loc> entries')
+  for (const path of paths) {
+    if (!path.startsWith('/')) {
+      errors.push(`sitemap.xml: invalid <loc> "${path}"`)
+    } else if (isDisallowedByRobots(path, disallow)) {
+      errors.push(`sitemap.xml: ${path} is blocked by robots.txt`)
+    }
+  }
 }
 
 const shell = read('app-shell/index.html')
