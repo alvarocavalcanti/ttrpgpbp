@@ -116,7 +116,7 @@ async function step(label, body) {
       artifacts = `no artifacts (${artifactErr.message.split('\n')[0]})`
     }
     // The lobby never rendering is the one failure with a cause worth guessing.
-    const hint = label.startsWith('lobby-')
+    const hint = label === 'lobby-loaded'
       ? ' The lobby never loaded: .env.local and the running dev server must point at the same Supabase project.'
       : ''
     throw new Error(`step "${label}": ${err.message.split('\n')[0]} — ${artifacts}.${hint}`)
@@ -125,6 +125,15 @@ async function step(label, body) {
 
 async function expectVisible(locator, label) {
   await step(label, () => locator.first().waitFor())
+}
+
+// The click that opens the target belongs inside the same step as the wait, so
+// a trigger that never fires also names the step and keeps the artifacts.
+async function clickAndExpectVisible(trigger, target, label, clickOptions) {
+  await step(label, async () => {
+    await trigger.first().click(clickOptions)
+    await target.first().waitFor()
+  })
 }
 
 // Which tab the lobby lands on is a UI decision that keeps changing, so every
@@ -181,8 +190,11 @@ try {
   console.log('status-bar done')
 
   // ── 4. Sidebar ───────────────────────────────────────────────────────────
-  await page.click('[aria-label^="Toggle sidebar menu"]')
-  await expectVisible(page.getByTestId('sidebar-menu'), 'sidebar')
+  await clickAndExpectVisible(
+    page.locator('[aria-label^="Toggle sidebar menu"]'),
+    page.getByTestId('sidebar-menu'),
+    'sidebar',
+  )
   await page.waitForTimeout(600)
   // Scroll the drawer to the Notes section (#762) so the new menu group is in
   // the captured viewport.
@@ -192,8 +204,11 @@ try {
   console.log('sidebar done')
 
   // ── 4b. Campaign notes (from sidebar) ────────────────────────────────────
-  await page.getByRole('button', { name: 'Party Notes' }).click()
-  await expectVisible(page.getByRole('dialog', { name: 'Campaign Notes' }), 'notes')
+  await clickAndExpectVisible(
+    page.getByRole('button', { name: 'Party Notes' }),
+    page.getByRole('dialog', { name: 'Campaign Notes' }),
+    'notes',
+  )
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/notes.png` })
   console.log('notes done')
@@ -203,8 +218,11 @@ try {
   await page.waitForTimeout(400)
 
   // ── 5. GM settings (from sidebar) ────────────────────────────────────────
-  await page.getByRole('button', { name: 'Settings' }).last().click()
-  await expectVisible(page.getByRole('dialog', { name: 'Channel Settings' }), 'gm-settings')
+  await clickAndExpectVisible(
+    page.getByRole('button', { name: 'Settings' }).last(),
+    page.getByRole('dialog', { name: 'Channel Settings' }),
+    'gm-settings',
+  )
   await page.waitForTimeout(1200)
   await page.screenshot({ path: `${OUT}/gm-settings.png` })
   console.log('gm-settings done')
@@ -213,8 +231,11 @@ try {
   // ── 6. Safety tools ──────────────────────────────────────────────────────
   await page.click('[aria-label^="Toggle sidebar menu"]')
   await page.waitForTimeout(400)
-  await page.getByText('Safety Tools').last().click()
-  await expectVisible(page.getByRole('dialog', { name: 'Safety tools' }), 'safety-tools')
+  await clickAndExpectVisible(
+    page.getByText('Safety Tools').last(),
+    page.getByRole('dialog', { name: 'Safety tools' }),
+    'safety-tools',
+  )
   await page.waitForTimeout(1200)
   await page.screenshot({ path: `${OUT}/safety-tools.png` })
   console.log('safety-tools done')
@@ -222,8 +243,11 @@ try {
 
   // ── 7. Composer options + NPC mode ───────────────────────────────────────
   // At 360px the expanded options render as a bottom sheet, not an inline row.
-  await page.click('[aria-label="Toggle options"]')
-  await expectVisible(page.getByRole('dialog', { name: 'Options' }), 'npc-composer')
+  await clickAndExpectVisible(
+    page.locator('[aria-label="Toggle options"]'),
+    page.getByRole('dialog', { name: 'Options' }),
+    'npc-composer',
+  )
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${OUT}/npc-composer.png` })
   console.log('npc-composer done')
@@ -233,8 +257,11 @@ try {
   // The marketing card sells dice pools, so capture the Successes pool mode
   // (target-number field) rather than the default Sum mode. The roller now
   // floats in the channel (no composer options step).
-  await page.getByRole('button', { name: 'Open dice roller' }).click()
-  await expectVisible(page.getByRole('dialog', { name: 'Dice Roller' }), 'dice-panel')
+  await clickAndExpectVisible(
+    page.getByRole('button', { name: 'Open dice roller' }),
+    page.getByRole('dialog', { name: 'Dice Roller' }),
+    'dice-panel',
+  )
   await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Add d6' }).click()
   await page.getByRole('button', { name: 'Add d6' }).click()
@@ -246,8 +273,11 @@ try {
   await closeSheets()
 
   // ── 9. Ability check sheet ───────────────────────────────────────────────
-  await page.locator('[title="Roll DEX Check (DC 12)"]').first().click()
-  await expectVisible(page.getByRole('dialog', { name: 'Roll DEX Check (DC 12)' }), 'ability-check')
+  await clickAndExpectVisible(
+    page.locator('[title="Roll DEX Check (DC 12)"]'),
+    page.getByRole('dialog', { name: 'Roll DEX Check (DC 12)' }),
+    'ability-check',
+  )
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/ability-check.png` })
   console.log('ability-check done')
@@ -256,8 +286,12 @@ try {
   // ── 10. Message action sheet ─────────────────────────────────────────────
   const actions = page.locator('[aria-label="Message actions"]').first()
   await actions.scrollIntoViewIfNeeded()
-  await actions.click({ timeout: 20000 })
-  await expectVisible(page.getByRole('dialog', { name: 'Message actions' }), 'message-actions')
+  await clickAndExpectVisible(
+    actions,
+    page.getByRole('dialog', { name: 'Message actions' }),
+    'message-actions',
+    { timeout: 20000 },
+  )
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/message-actions.png` })
   console.log('message-actions done')
@@ -266,8 +300,11 @@ try {
   await closeSheets()
   await page.click('[aria-label^="Toggle sidebar menu"]')
   await page.waitForTimeout(400)
-  await page.getByText('Rooms').last().click()
-  await expectVisible(page.getByRole('dialog', { name: 'Manage rooms' }), 'rooms')
+  await clickAndExpectVisible(
+    page.getByText('Rooms').last(),
+    page.getByRole('dialog', { name: 'Manage rooms' }),
+    'rooms',
+  )
   // Expand the first room (#775) so the shot shows both an open row with its
   // controls and the collapsed summary rows below it.
   await page.getByRole('button', { name: /^OOC/ }).click()
@@ -289,7 +326,14 @@ try {
     thumbsError = err
     if (captureFailed) console.error('thumbs failed:', err.message)
   }
-  await ctx.close()
+  // A failed run keeps its own error: a close rejection must not replace the
+  // labeled capture failure it happened after.
+  try {
+    await ctx.close()
+  } catch (err) {
+    if (captureFailed) console.error('context close failed:', err.message)
+    else throw err
+  }
 }
 if (thumbsError) throw thumbsError
 console.log('ALL DONE')
