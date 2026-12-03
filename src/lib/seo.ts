@@ -62,13 +62,19 @@ export function parseDisallowPaths(robotsTxt: string): string[] {
     .map((line) => line.slice('Disallow:'.length).trim())
 }
 
-export function parseSitemapPaths(sitemapXml: string): string[] {
+export interface SitemapLocation {
+  path: string
+  // False when the <loc> was not an absolute URL. The raw text stays in `path`
+  // so the caller can report it.
+  valid: boolean
+}
+
+export function parseSitemapPaths(sitemapXml: string): SitemapLocation[] {
   return [...sitemapXml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => {
     try {
-      return new URL(loc).pathname
+      return { path: new URL(loc).pathname, valid: true }
     } catch {
-      // Keep the raw value so the caller can report a malformed <loc>.
-      return loc
+      return { path: loc, valid: false }
     }
   })
 }

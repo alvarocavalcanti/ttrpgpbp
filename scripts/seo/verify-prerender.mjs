@@ -92,8 +92,8 @@ if (robotsTxt && sitemapXml) {
   const disallow = parseDisallowPaths(robotsTxt)
   const paths = parseSitemapPaths(sitemapXml)
   if (paths.length === 0) errors.push('sitemap.xml: no <loc> entries')
-  for (const path of paths) {
-    if (!path.startsWith('/')) {
+  for (const { path, valid } of paths) {
+    if (!valid) {
       errors.push(`sitemap.xml: invalid <loc> "${path}"`)
     } else if (isDisallowedByRobots(path, disallow)) {
       errors.push(`sitemap.xml: ${path} is blocked by robots.txt`)

@@ -71,11 +71,22 @@ describe('parseDisallowPaths', () => {
 describe('parseSitemapPaths', () => {
   it('turns absolute locations into paths', () => {
     const xml = buildSitemap([{ path: '/' }, { path: '/features' }], SITE)
-    expect(parseSitemapPaths(xml)).toEqual(['/', '/features'])
+    expect(parseSitemapPaths(xml)).toEqual([
+      { path: '/', valid: true },
+      { path: '/features', valid: true },
+    ])
   })
 
   it('keeps a malformed location so the caller can report it', () => {
-    expect(parseSitemapPaths('<urlset><url><loc></loc></url></urlset>')).toEqual([''])
+    expect(parseSitemapPaths('<urlset><url><loc></loc></url></urlset>')).toEqual([
+      { path: '', valid: false },
+    ])
+  })
+
+  it('rejects a relative location', () => {
+    expect(parseSitemapPaths('<urlset><url><loc>/features</loc></url></urlset>')).toEqual([
+      { path: '/features', valid: false },
+    ])
   })
 })
 
