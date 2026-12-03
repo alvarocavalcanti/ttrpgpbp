@@ -65,8 +65,32 @@ device pixels with headroom).
 
 - `SHOT_OUT` / `SHOT_BASE_URL` env vars override the output dir and base URL.
   `SHOT_PROFILE_DIR` overrides the browser profile dir (wiped before each run).
+  `SHOT_FAIL_DIR` overrides where a failing step keeps its screen and DOM
+  (default `/tmp/ttrpg-shot-failures`; never inside `SHOT_OUT`, which would ship
+  the artifact as a help image).
+- The script selects each lobby tab explicitly instead of inheriting the landing
+  tab, and the state each step waits on is named in the error if it never
+  arrives. If a run dies at `lobby-loaded`, the browser is probably not talking
+  to the project `.env.local` names: direnv exports
+  `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`, Vite prefers those over
+  `.env.local`, and this script always reads `.env.local` — so restart the dev
+  server with `unset VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY`. To confirm what
+  the page actually uses, check the Supabase host in the browser's Network tab.
+  The other cause is the shot users sitting behind the terms version the
+  re-consent gate wants: re-run the seed.
+- The seed and its access path can be checked separately, without the UI: mint a
+  shot-user token (`POST $VITE_SUPABASE_URL/auth/v1/token?grant_type=password`
+  with the `apikey` header), then POST
+  `$VITE_SUPABASE_URL/rest/v1/rpc/list_public_channels` with `apikey`,
+  `Authorization: Bearer <token>` and `{"p_limit":20,"p_offset":0}`; it must
+  return the seeded listing. That proves the seed and the RPC — not which
+  project the running frontend is on, since this call takes its URL from
+  `.env.local` too.
 - The script resets its browser profile every run and forces light mode, so
   captures never inherit theme/session state from a previous run.
+- Capture against a freshly seeded database. Any other listed channel in your
+  local stack (a leftover E2E fixture, an old run) shows up in the Discover
+  shot, so `npm run supabase:reset` then seed before capturing.
 - The script captures the full help set; it is fine to run it all and commit
   only the images that changed.
 - These scripts are real tooling (committed), unlike the throwaway captures
