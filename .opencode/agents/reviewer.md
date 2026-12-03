@@ -93,5 +93,6 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - URL mirror effects must not rewrite a consumed deep-link param or stale state back into history.
 - An agent or config file that claims read-only denies the write-capable actions (edit, shell, subagent) at the permission level, not just in its description; a shell allow-list stays read-only.
 - A failure-path helper (artifact dump, log, cleanup) is best effort: its own error must never replace the failure it was reporting, and the action a guarded step performs (the click before the wait) belongs inside the same guard.
+- A failure hint or error message must describe the step that actually failed: key it to that exact step, not to a prefix or family of steps, or a later step inherits a claim that is no longer true.
 
 End with the total findings by severity and which checklist sections were clean.
