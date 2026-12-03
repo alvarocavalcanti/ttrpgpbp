@@ -183,6 +183,44 @@ describe('pwaUpdate store', () => {
     expect(capture.hardReload).not.toHaveBeenCalled()
   })
 
+  it('clears a stale prompt when the waiting worker matches the page', async () => {
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    const registration = { waiting: waitingWorker('build-other') }
+    capture.getRegistration.mockResolvedValue(registration)
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+
+    // The deploy healed itself: the worker now waiting is the running build.
+    registration.waiting = waitingWorker(pwaUpdate.APP_BUILD)
+    await act(async () => {
+      capture.opts?.onNeedRefresh?.()
+      await flush()
+    })
+    expect(result.current).toBe('idle')
+  })
+
+  it('prompts for a newer waiting worker installed during the query', async () => {
+    const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
+    const first = deferredWorker()
+    const registration = { waiting: first.worker }
+    capture.getRegistration.mockResolvedValue(registration)
+    capture.opts?.onNeedRefresh?.()
+    // A newer build replaces the worker while the first query is unresolved;
+    // its notification is folded into the running check.
+    registration.waiting = waitingWorker('build-other')
+    capture.opts?.onNeedRefresh?.()
+    first.reply(pwaUpdate.APP_BUILD)
+    await act(async () => {
+      await flush()
+    })
+    expect(result.current).toBe('update-available')
+    // The matching worker left the waiting slot, so it must not be skipped.
+    expect(first.worker.postMessage).not.toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+  })
+
   it('reloads a stale page when another tab activates a different build', async () => {
     capture.controller = waitingWorker('build-other')
     await act(async () => {
@@ -214,6 +252,21 @@ describe('pwaUpdate store', () => {
       await flush()
     })
     expect(capture.hardReload).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a superseded controller reply that says the page is stale', async () => {
+    const first = deferredWorker()
+    capture.controller = first.worker
+    capture.opts?.onNeedReload?.()
+    // A matching build takes over before the first worker answers.
+    capture.controller = waitingWorker(pwaUpdate.APP_BUILD)
+    capture.opts?.onNeedReload?.()
+    // The superseded worker's stale reply must not reload an up-to-date page.
+    first.reply('build-other')
+    await act(async () => {
+      await flush()
+    })
+    expect(capture.hardReload).not.toHaveBeenCalled()
   })
 
   it('lets reloadToUpdate own the reload instead of workbox', async () => {
@@ -278,7 +331,7 @@ describe('pwaUpdate store', () => {
     expect(result.current).toBe('update-available')
   })
 
-  it('runs a single build query while one is already in flight', async () => {
+  it('folds a notification into the in-flight query instead of restarting it', async () => {
     vi.useFakeTimers()
     capture.getRegistration.mockResolvedValue({ waiting: waitingWorker(null) })
     const { result } = renderHook(() => pwaUpdate.usePwaUpdate())
@@ -291,6 +344,11 @@ describe('pwaUpdate store', () => {
       await vi.advanceTimersByTimeAsync(0)
     })
     expect(capture.getRegistration).toHaveBeenCalledTimes(1)
+    // The folded notification re-runs the check once the first query settles.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(capture.getRegistration).toHaveBeenCalledTimes(2)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)
     })

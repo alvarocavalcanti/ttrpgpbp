@@ -188,6 +188,9 @@ export function askWorkerBuild(
 }
 
 let updateQueryInFlight = false
+// Counts waiting-worker notifications: one that lands during a query is folded
+// into that run, which re-reads the waiting slot before settling.
+let updateQueryCount = 0
 // Set by reloadToUpdate, which drives its own reload.
 let reloading = false
 let controllerQueryInFlight = false
@@ -214,11 +217,11 @@ async function handleControllerChange() {
       // A tap may have started while the query was in flight; reloadToUpdate
       // owns the reload then.
       if (reloading) return
-      if (build !== APP_BUILD) {
-        hardReload()
-        return
-      }
-      if (controllerChangeCount === seen) return
+      // Another takeover arrived: this reply belongs to a worker that no longer
+      // controls the page, so ignore it and re-check the current one.
+      if (controllerChangeCount !== seen) continue
+      if (build !== APP_BUILD) hardReload()
+      return
     }
   } finally {
     controllerQueryInFlight = false
@@ -233,27 +236,37 @@ async function handleControllerChange() {
 // prompting for; the equal-build worker is let through silently so the
 // precache stays aligned with the running page.
 async function handleUpdateReady() {
+  updateQueryCount++
   if (isUpdating() || updateQueryInFlight) return
   updateQueryInFlight = true
   try {
-    const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined)
-    // reloadToUpdate may have run while the query was in flight: never
-    // downgrade "Updating…" back to the prompt.
-    if (isUpdating()) return
-    const waiting = registration?.waiting
-    const build = waiting ? await askWorkerBuild(waiting) : null
-    if (isUpdating()) return
-    if (waiting && build === APP_BUILD) {
-      // This activation is ours: the page already runs that build, so
-      // handleControllerChange will not reload it.
-      try {
-        waiting.postMessage({ type: 'SKIP_WAITING' })
-      } catch {
-        // Worker vanished; there is nothing to update either way.
+    for (;;) {
+      const seen = updateQueryCount
+      const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined)
+      // reloadToUpdate may have run while the query was in flight: never
+      // downgrade "Updating…" back to the prompt.
+      if (isUpdating()) return
+      const waiting = registration?.waiting
+      const build = waiting ? await askWorkerBuild(waiting) : null
+      if (isUpdating()) return
+      // A newer worker was installed during the query: the reply above is about
+      // a worker that already left the waiting slot, so evaluate the current
+      // one instead of dropping its prompt.
+      if (updateQueryCount !== seen) continue
+      if (waiting && build === APP_BUILD) {
+        // The page already runs this worker's build: drop any banner an older
+        // worker raised, let this one take over, and keep the precache aligned.
+        setStatus('idle')
+        try {
+          waiting.postMessage({ type: 'SKIP_WAITING' })
+        } catch {
+          // Worker vanished; there is nothing to update either way.
+        }
+        return
       }
+      setStatus('update-available')
       return
     }
-    setStatus('update-available')
   } finally {
     updateQueryInFlight = false
   }
