@@ -73,6 +73,20 @@ function waitingWorker(build: string | null) {
   }
 }
 
+// A worker whose build reply the test sends, so a query can be held open while
+// another takeover happens.
+function deferredWorker() {
+  let port: FakePort | undefined
+  const worker = {
+    state: 'activated',
+    postMessage: vi.fn((_message: unknown, transfer?: unknown[]) => {
+      port = transfer?.[0] as FakePort | undefined
+    }),
+    addEventListener: vi.fn(),
+  }
+  return { worker, reply: (build: string) => port?.postMessage({ type: 'SW_BUILD', build }) }
+}
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 let pwaUpdate: typeof import('./pwaUpdate')
@@ -182,6 +196,21 @@ describe('pwaUpdate store', () => {
     capture.controller = null
     await act(async () => {
       capture.opts?.onNeedReload?.()
+      await flush()
+    })
+    expect(capture.hardReload).toHaveBeenCalledTimes(1)
+  })
+
+  it('rechecks when a different worker takes over during the query', async () => {
+    const first = deferredWorker()
+    capture.controller = first.worker
+    capture.opts?.onNeedReload?.()
+    // A different build takes control while the first query is unresolved; its
+    // callback is folded into the running check.
+    capture.controller = waitingWorker('build-other')
+    capture.opts?.onNeedReload?.()
+    first.reply(pwaUpdate.APP_BUILD)
+    await act(async () => {
       await flush()
     })
     expect(capture.hardReload).toHaveBeenCalledTimes(1)

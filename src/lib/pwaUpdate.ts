@@ -191,22 +191,35 @@ let updateQueryInFlight = false
 // Set by reloadToUpdate, which drives its own reload.
 let reloading = false
 let controllerQueryInFlight = false
+// Counts controller-change callbacks: one that lands during a query is folded
+// into that run, which re-reads the controller before settling.
+let controllerChangeCount = 0
 
 // A controller change means a worker just took over — ours (the silent
 // same-build activation below) or another tab's. Ask that worker its build and
 // reload only if this page is not already running it, so duplicate callbacks
 // for one takeover cannot bounce an up-to-date page and a genuinely stale tab
-// still reloads no matter how long the takeover took.
+// still reloads no matter how long the takeover took. A takeover that lands
+// while the query is in flight is folded into the same run: after the reply,
+// any callback that arrived re-runs the check on the new controller.
 async function handleControllerChange() {
+  controllerChangeCount++
   if (reloading || controllerQueryInFlight) return
   controllerQueryInFlight = true
   try {
-    const controller = navigator.serviceWorker.controller
-    const build = controller ? await askWorkerBuild(controller) : null
-    // A tap may have started while the query was in flight; reloadToUpdate owns
-    // the reload then.
-    if (reloading || build === APP_BUILD) return
-    hardReload()
+    for (;;) {
+      const seen = controllerChangeCount
+      const controller = navigator.serviceWorker.controller
+      const build = controller ? await askWorkerBuild(controller) : null
+      // A tap may have started while the query was in flight; reloadToUpdate
+      // owns the reload then.
+      if (reloading) return
+      if (build !== APP_BUILD) {
+        hardReload()
+        return
+      }
+      if (controllerChangeCount === seen) return
+    }
   } finally {
     controllerQueryInFlight = false
   }
