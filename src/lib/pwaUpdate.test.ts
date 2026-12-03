@@ -15,6 +15,7 @@ const capture = vi.hoisted(() => ({
   getRegistrations: vi.fn(),
   unregister: vi.fn(),
   addEventListener: vi.fn(),
+  controller: null as unknown,
   hardReload: vi.fn(),
   cachesKeys: vi.fn(),
   cachesDelete: vi.fn(),
@@ -86,6 +87,7 @@ beforeEach(async () => {
   capture.unregister.mockReset()
   capture.unregister.mockResolvedValue(true)
   capture.addEventListener.mockReset()
+  capture.controller = null
   capture.hardReload.mockReset()
   capture.cachesKeys.mockReset()
   capture.cachesKeys.mockResolvedValue([])
@@ -93,6 +95,9 @@ beforeEach(async () => {
   capture.cachesDelete.mockResolvedValue(true)
   Object.defineProperty(navigator, 'serviceWorker', {
     value: {
+      get controller() {
+        return capture.controller
+      },
       getRegistration: capture.getRegistration,
       getRegistrations: capture.getRegistrations,
       addEventListener: capture.addEventListener,
@@ -144,35 +149,41 @@ describe('pwaUpdate store', () => {
     // The page already matches the worker, so it takes over without a prompt
     // and the precache stays aligned.
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
-    // workbox-window must not bounce this page for its own silent activation,
-    // including a duplicate controller-change callback.
-    capture.opts?.onNeedReload?.()
-    capture.opts?.onNeedReload?.()
+    // Its takeover must not bounce this page: the new controller reports the
+    // build the page already runs.
+    capture.controller = waitingWorker(pwaUpdate.APP_BUILD)
+    await act(async () => {
+      capture.opts?.onNeedReload?.()
+      await flush()
+    })
     expect(capture.hardReload).not.toHaveBeenCalled()
   })
 
-  it('stops suppressing reloads once the silent activation settles', async () => {
-    vi.useFakeTimers()
-    capture.getRegistration.mockResolvedValue({ waiting: waitingWorker(pwaUpdate.APP_BUILD) })
-    act(() => {
-      capture.opts?.onNeedRefresh?.()
-    })
+  it('does not reload twice for duplicate controller-change callbacks', async () => {
+    capture.controller = waitingWorker(pwaUpdate.APP_BUILD)
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(0)
+      capture.opts?.onNeedReload?.()
+      capture.opts?.onNeedReload?.()
+      await flush()
     })
-    capture.opts?.onNeedReload?.()
     expect(capture.hardReload).not.toHaveBeenCalled()
-    // Suppression is bounded: an activation after the window still reloads.
+  })
+
+  it('reloads a stale page when another tab activates a different build', async () => {
+    capture.controller = waitingWorker('build-other')
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000)
+      capture.opts?.onNeedReload?.()
+      await flush()
     })
-    capture.opts?.onNeedReload?.()
     expect(capture.hardReload).toHaveBeenCalledTimes(1)
   })
 
-  it('reloads a stale page when another tab activates the new worker', () => {
-    // No silent activation here: this tab's page is older than the worker.
-    capture.opts?.onNeedReload?.()
+  it('reloads when the controlling worker cannot be identified', async () => {
+    capture.controller = null
+    await act(async () => {
+      capture.opts?.onNeedReload?.()
+      await flush()
+    })
     expect(capture.hardReload).toHaveBeenCalledTimes(1)
   })
 

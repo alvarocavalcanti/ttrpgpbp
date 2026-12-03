@@ -188,15 +188,29 @@ export function askWorkerBuild(
 }
 
 let updateQueryInFlight = false
-// Set while this page's own silent (same-build) activation settles:
-// workbox-window's controller-change reload is suppressed for the whole window,
-// so a duplicate `controlling` callback cannot bounce the page. Cleared by its
-// timer, or immediately when the SKIP_WAITING post fails.
-const SILENT_ACTIVATION_WINDOW = 10_000
-let suppressReload = false
-let suppressReloadTimer: number | undefined
 // Set by reloadToUpdate, which drives its own reload.
 let reloading = false
+let controllerQueryInFlight = false
+
+// A controller change means a worker just took over — ours (the silent
+// same-build activation below) or another tab's. Ask that worker its build and
+// reload only if this page is not already running it, so duplicate callbacks
+// for one takeover cannot bounce an up-to-date page and a genuinely stale tab
+// still reloads no matter how long the takeover took.
+async function handleControllerChange() {
+  if (reloading || controllerQueryInFlight) return
+  controllerQueryInFlight = true
+  try {
+    const controller = navigator.serviceWorker.controller
+    const build = controller ? await askWorkerBuild(controller) : null
+    // A tap may have started while the query was in flight; reloadToUpdate owns
+    // the reload then.
+    if (reloading || build === APP_BUILD) return
+    hardReload()
+  } finally {
+    controllerQueryInFlight = false
+  }
+}
 
 // workbox-window prompts whenever a worker is waiting, but a worker installed
 // from the build the page already runs is not an update: navigation is
@@ -217,18 +231,12 @@ async function handleUpdateReady() {
     const build = waiting ? await askWorkerBuild(waiting) : null
     if (isUpdating()) return
     if (waiting && build === APP_BUILD) {
-      // This activation is ours: the page already runs that build, so it must
-      // not bounce (see onNeedReload). Other tabs still reload on it as before.
-      suppressReload = true
-      window.clearTimeout(suppressReloadTimer)
-      suppressReloadTimer = window.setTimeout(() => {
-        suppressReload = false
-      }, SILENT_ACTIVATION_WINDOW)
+      // This activation is ours: the page already runs that build, so
+      // handleControllerChange will not reload it.
       try {
         waiting.postMessage({ type: 'SKIP_WAITING' })
       } catch {
-        suppressReload = false
-        window.clearTimeout(suppressReloadTimer)
+        // Worker vanished; there is nothing to update either way.
       }
       return
     }
@@ -246,12 +254,8 @@ function register() {
     onNeedRefresh: () => void handleUpdateReady(),
     onOfflineReady: () => setStatus('offline-ready'),
     // reloadToUpdate drives its own reload. A controller change it did not ask
-    // for — another tab silently taking over a stale page here — must reload
-    // this one, or its old chunks 404 against the new precache.
-    onNeedReload: () => {
-      if (suppressReload || reloading) return
-      hardReload()
-    },
+    // for still reloads a stale page here (handleControllerChange).
+    onNeedReload: () => void handleControllerChange(),
     onRegisteredSW: (_swScriptUrl, registration) => {
       swRegistration = registration ?? undefined
     },
