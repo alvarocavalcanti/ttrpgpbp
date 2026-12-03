@@ -145,9 +145,27 @@ describe('pwaUpdate store', () => {
     // and the precache stays aligned.
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
     // workbox-window must not bounce this page for its own silent activation,
-    // but a real controller change afterwards still reloads it.
+    // including a duplicate controller-change callback.
+    capture.opts?.onNeedReload?.()
     capture.opts?.onNeedReload?.()
     expect(capture.hardReload).not.toHaveBeenCalled()
+  })
+
+  it('stops suppressing reloads once the silent activation settles', async () => {
+    vi.useFakeTimers()
+    capture.getRegistration.mockResolvedValue({ waiting: waitingWorker(pwaUpdate.APP_BUILD) })
+    act(() => {
+      capture.opts?.onNeedRefresh?.()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    capture.opts?.onNeedReload?.()
+    expect(capture.hardReload).not.toHaveBeenCalled()
+    // Suppression is bounded: an activation after the window still reloads.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
     capture.opts?.onNeedReload?.()
     expect(capture.hardReload).toHaveBeenCalledTimes(1)
   })

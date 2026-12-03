@@ -188,9 +188,13 @@ export function askWorkerBuild(
 }
 
 let updateQueryInFlight = false
-// Set when this page lets a same-build worker activate: workbox-window's
-// controller-change reload is skipped once for it.
-let skipNextReload = false
+// Set while this page's own silent (same-build) activation settles:
+// workbox-window's controller-change reload is suppressed for the whole window,
+// so a duplicate `controlling` callback cannot bounce the page. Cleared by its
+// timer, or immediately when the SKIP_WAITING post fails.
+const SILENT_ACTIVATION_WINDOW = 10_000
+let suppressReload = false
+let suppressReloadTimer: number | undefined
 // Set by reloadToUpdate, which drives its own reload.
 let reloading = false
 
@@ -215,11 +219,16 @@ async function handleUpdateReady() {
     if (waiting && build === APP_BUILD) {
       // This activation is ours: the page already runs that build, so it must
       // not bounce (see onNeedReload). Other tabs still reload on it as before.
-      skipNextReload = true
+      suppressReload = true
+      window.clearTimeout(suppressReloadTimer)
+      suppressReloadTimer = window.setTimeout(() => {
+        suppressReload = false
+      }, SILENT_ACTIVATION_WINDOW)
       try {
         waiting.postMessage({ type: 'SKIP_WAITING' })
       } catch {
-        skipNextReload = false
+        suppressReload = false
+        window.clearTimeout(suppressReloadTimer)
       }
       return
     }
@@ -240,10 +249,7 @@ function register() {
     // for — another tab silently taking over a stale page here — must reload
     // this one, or its old chunks 404 against the new precache.
     onNeedReload: () => {
-      if (skipNextReload || reloading) {
-        skipNextReload = false
-        return
-      }
+      if (suppressReload || reloading) return
       hardReload()
     },
     onRegisteredSW: (_swScriptUrl, registration) => {

@@ -40,6 +40,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - State owned by another entity must not be written: pagination errors, reply targets, drafts, unread holds, expanded rows.
 - Pagination and scroll guards are owned too: a boolean `loadingMore`/`scrollLocked` flag set by a superseded query must not block the current query's next page. Record the owning generation and let only that generation clear it, and reset the visible pending state (the one that disables the control) when the generation changes — otherwise the button stays disabled even though the guard is free.
 - A read that resolves after a write it started before must not overwrite it: capture the write sequence before the read and drop the result if a write landed meanwhile (a Retry re-read racing a pending save).
+- A one-shot flag that suppresses a platform callback (reload, navigation, focus) is consumed by the first callback, so a duplicate `controllerchange`/visibility callback runs the suppressed action. Use a bounded time window or compare the real entity, and test the duplicate callback.
 
 ## 2. Tests that actually exercise the change
 
