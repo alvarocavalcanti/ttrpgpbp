@@ -52,6 +52,33 @@ export function buildRobots(siteUrl: string, disallow: string[]): string {
   return lines.join('\n')
 }
 
+// Crawl-file readers for the build verifier: they parse what buildRobots and
+// buildSitemap wrote, so the sitemap and robots.txt can be checked against each
+// other after the build.
+export function parseDisallowPaths(robotsTxt: string): string[] {
+  return robotsTxt
+    .split('\n')
+    .filter((line) => line.startsWith('Disallow:'))
+    .map((line) => line.slice('Disallow:'.length).trim())
+}
+
+export interface SitemapLocation {
+  path: string
+  // False when the <loc> was not an absolute URL. The raw text stays in `path`
+  // so the caller can report it.
+  valid: boolean
+}
+
+export function parseSitemapPaths(sitemapXml: string): SitemapLocation[] {
+  return [...sitemapXml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => {
+    try {
+      return { path: new URL(loc).pathname, valid: true }
+    } catch {
+      return { path: loc, valid: false }
+    }
+  })
+}
+
 // Schema.org JSON-LD for the landing page. `SoftwareApplication` is declared
 // free (the app has no paid tier).
 export function siteJsonLd(siteUrl: string): Record<string, unknown>[] {

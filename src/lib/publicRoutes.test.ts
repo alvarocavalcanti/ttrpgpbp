@@ -6,6 +6,7 @@ import {
   ROUTES,
   appRedirectRules,
   buildRedirectsFile,
+  isDisallowedByRobots,
   isMarketingPath,
   normalizePath,
   robotsDisallowPaths,
@@ -167,6 +168,38 @@ describe('robotsDisallowPaths', () => {
     const paths = robotsDisallowPaths()
     expect(paths).not.toContain('/help')
     expect(paths.some((path) => path.startsWith('/help'))).toBe(false)
+  })
+
+  it('leaves the shareable game pages crawlable so their noindex applies', () => {
+    const paths = robotsDisallowPaths()
+    expect(paths).not.toContain('/game')
+    expect(isDisallowedByRobots('/game/abc', paths)).toBe(false)
+  })
+
+  it('never disallows a public route', () => {
+    const paths = robotsDisallowPaths()
+    for (const route of PUBLIC_ROUTES) {
+      expect(isDisallowedByRobots(route.path, paths), `${route.path} is disallowed`).toBe(false)
+    }
+  })
+})
+
+describe('isDisallowedByRobots', () => {
+  // Robots.txt matches raw prefixes, not path segments: the rule that broke
+  // /game-systems/shadowdark was "Disallow: /game".
+  it('matches by prefix, including sibling paths', () => {
+    expect(isDisallowedByRobots('/login', ['/login'])).toBe(true)
+    expect(isDisallowedByRobots('/channel/abc', ['/channel'])).toBe(true)
+    expect(isDisallowedByRobots('/game-systems/shadowdark', ['/game'])).toBe(true)
+  })
+
+  it('allows paths with no matching rule', () => {
+    expect(isDisallowedByRobots('/game-systems/shadowdark', ['/login', '/channel'])).toBe(false)
+    expect(isDisallowedByRobots('/game/abc', ['/login', '/channel'])).toBe(false)
+  })
+
+  it('treats an empty rule as "allow all"', () => {
+    expect(isDisallowedByRobots('/login', [''])).toBe(false)
   })
 })
 

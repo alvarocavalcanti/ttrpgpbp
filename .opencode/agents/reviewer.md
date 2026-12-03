@@ -90,6 +90,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - `sessionStorage`/`localStorage` failures are best-effort and never block auth.
 - 320px layout: no wrap-induced shift; reserve height for the loading→loaded dimension change.
 - Growing a fixed or sticky container's children (toast stack, banner, sheet header) can push the oldest item off a short viewport — 320px tall in landscape is the real floor. Check the container caps, scrolls, or drops items, not just the child's new size.
+- A parser that hands malformed input back to its caller must return parse success with it: a weaker check on the raw value (e.g. `startsWith('/')`) accepts what the parser rejected.
 - URL mirror effects must not rewrite a consumed deep-link param or stale state back into history.
 - An agent or config file that claims read-only denies the write-capable actions (edit, shell, subagent) at the permission level, not just in its description; a shell allow-list stays read-only.
 - A failure-path helper (artifact dump, log, cleanup) is best effort: its own error must never replace the failure it was reporting, and the action a guarded step performs (the click before the wait) belongs inside the same guard.

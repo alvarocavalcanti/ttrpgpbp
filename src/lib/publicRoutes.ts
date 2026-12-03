@@ -393,6 +393,11 @@ export const APP_ROUTE_KEYS: RouteKey[] = [
   'about',
 ]
 
+// robots.txt matches by raw prefix, so a rule for `/game` would also block the
+// indexable `/game-systems/*` pages. `/game/:id` is public anyway and ships its
+// own (client-rendered) noindex, so it stays crawlable and out of this list.
+const ROBOTS_DISALLOWED_KEYS = APP_ROUTE_KEYS.filter((key) => key !== 'game')
+
 // Route templates whose concrete instances are public and prerendered (one
 // PUBLIC_ROUTES entry per HELP_TOPICS slug), but which are not themselves a
 // concrete path. Excluded from the app-shell rewrite so the splat cannot
@@ -451,8 +456,16 @@ export function buildRedirectsFile(): string {
 // Path prefixes crawlers should leave alone: the app/auth routes (noindex) and
 // the shell itself.
 export function robotsDisallowPaths(): string[] {
-  const prefixes = APP_ROUTE_KEYS.map((key) =>
+  const prefixes = ROBOTS_DISALLOWED_KEYS.map((key) =>
     redirectSource(ROUTES[key]).replace(/\/\*$/, ''),
   )
   return [...new Set([...prefixes, APP_SHELL_DESTINATION.replace(/\/$/, '')])]
+}
+
+// robots.txt matches by raw prefix, not path segment: `/game` also blocks
+// `/game-systems/...`. Mirror the prefix rules buildRobots emits so the guards
+// catch the same bug; wildcards and Allow precedence are not supported.
+export function isDisallowedByRobots(path: string, rules: string[]): boolean {
+  // An empty rule means "allow all" in robots.txt.
+  return rules.some((rule) => rule !== '' && path.startsWith(rule))
 }
