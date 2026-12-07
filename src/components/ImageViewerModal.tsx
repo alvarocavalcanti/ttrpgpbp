@@ -9,6 +9,11 @@ const ZOOM_MIN = 1
 const ZOOM_MAX = 8
 const ZOOM_STEP = 1.25
 const DOUBLE_TAP_MS = 300
+// Mouse drag-to-pan tuning: ignore sub-pixel jitter so a plain click never
+// scrolls the image, and ignore a double-click that immediately follows a
+// drag (panning twice must not count as "fit it back").
+const DRAG_MOVE_THRESHOLD = 3
+const DOUBLE_CLICK_SUPPRESS_MS = 600
 
 const BTN =
   'flex h-11 w-11 items-center justify-center rounded text-xl text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'
@@ -25,6 +30,8 @@ interface ImageViewerModalProps {
    */
   onPrev?: () => void
   onNext?: () => void
+  /** Extra classes for the fullscreen image (e.g. invert a black icon). */
+  imageClassName?: string
 }
 
 // Fullscreen image viewer for channel message images (issue #458). Fits the
@@ -32,11 +39,25 @@ interface ImageViewerModalProps {
 // when zoomed, pinch to zoom on touch devices, double-tap/double-click
 // resets to fit. Escape and the X button close. Optional prev/next moves
 // between gallery images (issue #615).
-export function ImageViewerModal({ src, alt, onClose, onPrev, onNext }: ImageViewerModalProps) {
+export function ImageViewerModal({ src, alt, onClose, onPrev, onNext, imageClassName }: ImageViewerModalProps) {
   const { src: resolved, loading, error, retry } = useSignedImageUrl(src)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const pinch = useRef<{ dist: number; zoom: number } | null>(null)
   const lastTap = useRef(0)
+  // Drag state lives in a ref, not React state, so a pointer move mutates the
+  // scroll offsets directly instead of re-rendering the whole viewer per frame.
+  // Only the grab/grabbing cursor needs a render.
+  const drag = useRef<{
+    pointerId: number
+    x: number
+    y: number
+    left: number
+    top: number
+    moved: boolean
+  } | null>(null)
+  const lastDragEnd = useRef(0)
+  const [isDragging, setIsDragging] = useState(false)
   const [zoom, setZoom] = useState(ZOOM_MIN)
   // Intrinsic size is the single source of truth; the displayed fit is
   // derived from it and the live viewport so rotate/resize re-fits (issue
@@ -143,6 +164,73 @@ export function ImageViewerModal({ src, alt, onClose, onPrev, onNext }: ImageVie
     }
   }
 
+  // Mouse-only drag-to-pan. Touch and pen keep the browser's native scroll and
+  // pinch (the container's touchAction), so this path never competes with them.
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    // Capturing on this container sends the click to it, so a press that
+    // starts on the error-state Retry must not begin a drag.
+    if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="button"]')) return
+    const el = scrollRef.current
+    if (!el) return
+    drag.current = {
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      left: el.scrollLeft,
+      top: el.scrollTop,
+      moved: false,
+    }
+    setIsDragging(true)
+    // Keep receiving moves outside the container. jsdom and older engines may
+    // not implement capture; a failure must not abort the drag.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* pointer capture unsupported */
+    }
+  }
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current
+    if (!state || e.pointerId !== state.pointerId) return
+    drag.current = null
+    setIsDragging(false)
+    if (state.moved) lastDragEnd.current = Date.now()
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      /* pointer capture unsupported */
+    }
+  }
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current
+    const el = scrollRef.current
+    if (!state || !el || e.pointerId !== state.pointerId) return
+    // A release outside the window can swallow pointerup; without this the
+    // next hover would keep panning with no button held.
+    if (e.buttons === 0) {
+      endDrag(e)
+      return
+    }
+    const dx = e.clientX - state.x
+    const dy = e.clientY - state.y
+    if (!state.moved) {
+      if (Math.hypot(dx, dy) <= DRAG_MOVE_THRESHOLD) return
+      state.moved = true
+    }
+    el.scrollLeft = state.left - dx
+    el.scrollTop = state.top - dy
+  }
+
+  const onDoubleClick = () => {
+    // A double-click right after a drag is two pans, not a fit request (the
+    // browser synthesizes dblclick from the two drag-ending clicks).
+    if (Date.now() - lastDragEnd.current < DOUBLE_CLICK_SUPPRESS_MS) return
+    resetZoom()
+  }
+
   return (
     <div
       ref={dialogRef}
@@ -208,12 +296,19 @@ export function ImageViewerModal({ src, alt, onClose, onPrev, onNext }: ImageVie
         </>
       )}
       <div
-        className="h-full w-full overflow-auto"
+        ref={scrollRef}
+        className={`h-full w-full select-none overflow-auto ${
+          zoom > ZOOM_MIN ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+        }`}
         style={{ touchAction: 'pan-x pan-y' }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onDoubleClick={resetZoom}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={onDoubleClick}
       >
         {loading && (
           <div className="flex h-full items-center justify-center">
@@ -243,7 +338,7 @@ export function ImageViewerModal({ src, alt, onClose, onPrev, onNext }: ImageVie
             onLoad={handleLoad}
             onError={() => setImgError(true)}
             draggable={false}
-            className="mx-auto block select-none"
+            className={`mx-auto block select-none ${imageClassName ?? ''}`}
             // Auto margins center without clipping when zoomed past the
             // viewport (flex centering in a scroll container clips the top).
             // maxWidth: none clears Tailwind Preflight's `img { max-width:

@@ -404,6 +404,68 @@ describe('MessageItem', () => {
     expect(container.querySelector('img[src="https://example.com/account.png"]')).not.toBeNull()
   })
 
+  it('opens a player portrait in the fullscreen viewer', () => {
+    const msg: any = {
+      id: 'm-avatar-viewer',
+      type: 'regular',
+      content: 'Hello',
+      created_at: new Date().toISOString(),
+      sender_id: 'u2',
+      sender: { display_name: 'Hero', avatar_url: null }
+    }
+    render(
+      <MessageItem
+        message={msg}
+        currentUserId="u1"
+        isGM={false}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        members={[{ user_id: 'u2', character_name: 'Hero', character_avatar_url: 'https://example.com/portrait.png' }]}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: "View Hero's portrait fullscreen" }))
+
+    expect(screen.getByRole('dialog', { name: "Hero's portrait" })).toBeInTheDocument()
+    expect(screen.getByAltText("Hero's portrait")).toHaveAttribute('src', 'https://example.com/portrait.png')
+  })
+
+  it('inverts a black game-icons portrait in the fullscreen viewer', () => {
+    const msg: any = {
+      id: 'n-avatar-icon',
+      type: 'npc',
+      content: 'Trespassers!',
+      npc_name: 'Goblin King',
+      npc_avatar_url: 'https://api.iconify.design/game-icons/goblin-head.svg',
+      created_at: new Date().toISOString(),
+      sender_id: 'gm1'
+    }
+    render(<MessageItem message={msg} currentUserId="u1" isGM={false} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: "View Goblin King's portrait fullscreen" }))
+
+    // The viewer backdrop is black in both themes; the icon must be white.
+    expect(screen.getByAltText("Goblin King's portrait")).toHaveClass('invert')
+  })
+
+  it('opens an NPC portrait in the fullscreen viewer', () => {
+    const msg: any = {
+      id: 'n-avatar-viewer',
+      type: 'npc',
+      content: 'Trespassers!',
+      npc_name: 'Goblin King',
+      npc_avatar_url: 'https://example.com/king.png',
+      created_at: new Date().toISOString(),
+      sender_id: 'gm1'
+    }
+    render(<MessageItem message={msg} currentUserId="u1" isGM={false} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: "View Goblin King's portrait fullscreen" }))
+
+    expect(screen.getByRole('dialog', { name: "Goblin King's portrait" })).toBeInTheDocument()
+    expect(screen.getByAltText("Goblin King's portrait")).toHaveAttribute('src', 'https://example.com/king.png')
+  })
+
   it('falls back to the character initial when there is no picture at all', () => {
     const msg: any = {
       id: 'm-avatar-3',

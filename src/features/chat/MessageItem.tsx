@@ -1,6 +1,7 @@
 import { Avatar } from '../../components/Avatar';
 import { SignedImg } from '../../components/SignedImg';
 import { ImageViewerModal } from '../../components/ImageViewerModal';
+import { PortraitButton } from '../../components/PortraitButton';
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from 'react'
 import { Markdown } from '../../components/Markdown'
 import { linkifyDice, parseDiceNotation, withDiceModifier } from '../dice/parser'
@@ -965,7 +966,16 @@ img: ({ node: _node, src, alt, ...props }: React.ComponentProps<'img'> & { node?
       <div className="flex-shrink-0">
         {isNpc ? (
           message.npc_avatar_url ? (
-            <Avatar className={`h-10 w-10 rounded-full flex-shrink-0 ${isNpcIconUrl(message.npc_avatar_url) ? 'dark:invert' : ''}`} src={message.npc_avatar_url} alt="" referrerPolicy="no-referrer" />
+            <PortraitButton
+              src={message.npc_avatar_url}
+              alt={`${message.npc_name || 'NPC'}'s portrait`}
+              className="flex-shrink-0"
+              // game-icons are black SVGs; the viewer is always black, so
+              // flip them the same way the inline avatar does.
+              imageClassName={isNpcIconUrl(message.npc_avatar_url) ? 'invert' : undefined}
+            >
+              <Avatar className={`h-10 w-10 rounded-full flex-shrink-0 ${isNpcIconUrl(message.npc_avatar_url) ? 'dark:invert' : ''}`} src={message.npc_avatar_url} alt="" referrerPolicy="no-referrer" />
+            </PortraitButton>
           ) : (
             <div className="h-10 w-10 rounded-full bg-parchment-border dark:bg-parchment-border-dark flex items-center justify-center text-parchment-ink dark:text-parchment-ink-dark font-serif">
               {message.npc_name?.[0]?.toUpperCase() || '?'}
@@ -974,9 +984,21 @@ img: ({ node: _node, src, alt, ...props }: React.ComponentProps<'img'> & { node?
         ) : senderMember?.character_avatar_url ? (
           // Per-channel character portrait (#743): it replaces the account
           // picture for this channel only.
-          <Avatar className="h-10 w-10 rounded-full flex-shrink-0" src={senderMember.character_avatar_url} alt="" referrerPolicy="no-referrer" />
+          <PortraitButton
+            src={senderMember.character_avatar_url}
+            alt={`${senderName || 'Player'}'s portrait`}
+            className="flex-shrink-0"
+          >
+            <Avatar className="h-10 w-10 rounded-full flex-shrink-0" src={senderMember.character_avatar_url} alt="" referrerPolicy="no-referrer" />
+          </PortraitButton>
         ) : message.sender?.avatar_url ? (
-          <Avatar className="h-10 w-10 rounded-full flex-shrink-0" src={message.sender.avatar_url} alt="" referrerPolicy="no-referrer" />
+          <PortraitButton
+            src={message.sender.avatar_url}
+            alt={`${senderName || 'Player'}'s portrait`}
+            className="flex-shrink-0"
+          >
+            <Avatar className="h-10 w-10 rounded-full flex-shrink-0" src={message.sender.avatar_url} alt="" referrerPolicy="no-referrer" />
+          </PortraitButton>
         ) : (
           <div className="h-10 w-10 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-500 dark:text-primary-400">
             {senderName?.[0]?.toUpperCase() || '?'}

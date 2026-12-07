@@ -228,6 +228,160 @@ describe('ImageViewerModal', () => {
     expect(screen.getByText('250%')).toBeInTheDocument()
   })
 
+  describe('mouse panning', () => {
+    function mouseDrag(
+      viewport: HTMLElement,
+      from: { x: number; y: number },
+      to: { x: number; y: number }
+    ) {
+      fireEvent.pointerDown(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: from.x,
+        clientY: from.y,
+      })
+      fireEvent.pointerMove(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        buttons: 1,
+        clientX: to.x,
+        clientY: to.y,
+      })
+      fireEvent.pointerUp(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        clientX: to.x,
+        clientY: to.y,
+      })
+    }
+
+    it('pans the image with a mouse drag', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      viewport.scrollLeft = 200
+      viewport.scrollTop = 150
+
+      // Dragging up-left pulls the image down-right (scroll offsets grow).
+      mouseDrag(viewport, { x: 100, y: 100 }, { x: 40, y: 160 })
+
+      expect(viewport.scrollLeft).toBe(260)
+      expect(viewport.scrollTop).toBe(90)
+    })
+
+    it('ignores a touch drag so native panning stays in charge', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      viewport.scrollLeft = 200
+      viewport.scrollTop = 150
+
+      fireEvent.pointerDown(viewport, {
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 100,
+        clientY: 100,
+      })
+      fireEvent.pointerMove(viewport, {
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 40,
+        clientY: 160,
+      })
+      fireEvent.pointerUp(viewport, {
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 40,
+        clientY: 160,
+      })
+
+      expect(viewport.scrollLeft).toBe(200)
+      expect(viewport.scrollTop).toBe(150)
+    })
+
+    it('does not pan on a click without movement', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      viewport.scrollLeft = 200
+      viewport.scrollTop = 150
+
+      mouseDrag(viewport, { x: 100, y: 100 }, { x: 102, y: 101 })
+
+      expect(viewport.scrollLeft).toBe(200)
+      expect(viewport.scrollTop).toBe(150)
+    })
+
+    it('does not capture a press that starts on the Retry button', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      viewport.scrollLeft = 200
+      fireEvent.error(screen.getByAltText('Map'))
+
+      const retry = screen.getByRole('button', { name: 'Retry' })
+      fireEvent.pointerDown(retry, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      })
+      fireEvent.pointerMove(retry, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        buttons: 1,
+        clientX: 40,
+        clientY: 100,
+      })
+
+      // Capturing on the scroll container would send the click to it and
+      // break Retry; the drag must never start here.
+      expect(viewport.scrollLeft).toBe(200)
+    })
+
+    it('ends the drag when the button is released outside the window', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      viewport.scrollLeft = 200
+
+      fireEvent.pointerDown(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      })
+      // A release the page never saw: no buttons held on the next move.
+      fireEvent.pointerMove(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        buttons: 0,
+        clientX: 40,
+        clientY: 100,
+      })
+      fireEvent.pointerMove(viewport, {
+        pointerId: 1,
+        pointerType: 'mouse',
+        buttons: 1,
+        clientX: 20,
+        clientY: 100,
+      })
+
+      expect(viewport.scrollLeft).toBe(200)
+    })
+
+    it('does not reset zoom on a double-click right after a drag', () => {
+      render(<ImageViewerModal src={URL} alt="Map" onClose={vi.fn()} />)
+      const viewport = getViewport(screen.getByRole('dialog'))
+      fireEvent.click(screen.getByLabelText('Zoom in'))
+      expect(screen.getByText('125%')).toBeInTheDocument()
+
+      mouseDrag(viewport, { x: 100, y: 100 }, { x: 40, y: 160 })
+      // The browser synthesizes dblclick from two drag-ending clicks.
+      fireEvent.doubleClick(viewport)
+
+      expect(screen.getByText('125%')).toBeInTheDocument()
+    })
+  })
+
   describe('signing failure (issue #561)', () => {
     function mockSign(createSignedUrl: ReturnType<typeof vi.fn>) {
       vi.mocked(supabase.storage.from).mockReturnValue({

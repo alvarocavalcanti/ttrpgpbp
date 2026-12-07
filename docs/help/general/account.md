@@ -26,7 +26,7 @@ The main menu isn't shown inside a game, so open it from the lobby or any page o
 
 Each channel has its own **character name** (max 20 characters) and **portrait**, so you can play a different character in each campaign. Open **Edit Character** from your entry in the channel's member list to change either one.
 
-Your portrait replaces your account picture for that game only — in the messages, the member list, the active-player picker and the mention list. If you have no portrait, your account picture is used instead, and failing that the first letter of your character name. Uploads need the server admin to have turned image uploads on. **Remove** clears the portrait and puts your account picture back.
+Your portrait replaces your account picture for that game only — in the messages, the member list, the active-player picker and the mention list. Select the portrait in a message or the member list to see it fullscreen. If you have no portrait, your account picture is used instead, and failing that the first letter of your character name. Uploads need the server admin to have turned image uploads on. **Remove** clears the portrait and puts your account picture back.
 
 Closing **Edit Character** with unsaved changes — tapping outside, pressing Escape, or **Cancel** — asks before discarding them.
 

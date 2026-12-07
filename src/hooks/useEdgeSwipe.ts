@@ -21,8 +21,12 @@ export function useEdgeSwipe({ onOpen, onClose, open, edgeWidth = 24, threshold 
     let startX = 0
     let startY = 0
     let fromEdge = false
+    let ignored = false
 
     const handleTouchStart = (e: TouchEvent) => {
+      // A gesture inside an open dialog (panning a fullscreen image) must not
+      // close the drawer behind it.
+      ignored = e.target instanceof Element && e.target.closest('[role="dialog"]') !== null
       const touch = e.changedTouches[0]
       startX = touch.clientX
       startY = touch.clientY
@@ -30,6 +34,15 @@ export function useEdgeSwipe({ onOpen, onClose, open, edgeWidth = 24, threshold 
     }
 
     const handleTouchEnd = (e: TouchEvent) => {
+      // A pinch ends one finger at a time; keep ignoring until every finger is
+      // up, or the second touchend closes the drawer behind the viewer.
+      if (ignored) {
+        if (e.touches.length === 0) {
+          ignored = false
+          fromEdge = false
+        }
+        return
+      }
       const touch = e.changedTouches[0]
       const dx = touch.clientX - startX
       const dy = touch.clientY - startY

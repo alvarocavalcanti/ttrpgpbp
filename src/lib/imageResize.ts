@@ -41,6 +41,9 @@ export async function resizeImageFile(file: File, maxDimension = DEFAULT_MAX_DIM
     bitmap.close()
     throw new Error('Canvas 2D context unavailable')
   }
+  // The default 'low' sampling visibly softens steep reductions (a 4032px
+  // photo to 512/1200); 'high' costs a little CPU once, at upload time.
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
 

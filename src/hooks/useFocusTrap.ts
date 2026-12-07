@@ -55,8 +55,13 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, enable
       // inside a nested [role="dialog"] (e.g. IconPicker inside
       // NpcManagementModal), both traps receive the same Tab event and the
       // outer one would yank focus out of the inner cycle.
-      const nested = container.querySelector('[role="dialog"]')
-      if (nested && active instanceof HTMLElement && nested.contains(active)) return
+      // Defer to an innermost nested or stacked dialog's own trap. A portaled
+      // dialog lives outside `container`, so check the focused element's DOM
+      // ancestry: a drawer trap must not yank Tab out of a viewer above it.
+      // A dialog that merely wraps the container (panel inside a dialog) is
+      // this trap's own surface and still handled below.
+      const activeDialog = active instanceof HTMLElement ? active.closest('[role="dialog"]') : null
+      if (activeDialog && !activeDialog.contains(container)) return
       const items = focusables()
       if (items.length === 0) return
       const first = items[0]

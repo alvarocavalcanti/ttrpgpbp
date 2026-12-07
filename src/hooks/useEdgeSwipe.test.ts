@@ -2,12 +2,21 @@ import { renderHook } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useEdgeSwipe } from './useEdgeSwipe'
 
-const fireTouch = (element: Window, type: 'touchstart' | 'touchend', x: number, y: number) => {
+const fireTouch = (
+  target: Window | Element,
+  type: 'touchstart' | 'touchend',
+  x: number,
+  y: number,
+  remainingFingers = 0
+) => {
   const event = new Event(type, { bubbles: true }) as unknown as TouchEvent
   Object.defineProperty(event, 'changedTouches', {
     value: [{ clientX: x, clientY: y }],
   })
-  element.dispatchEvent(event)
+  Object.defineProperty(event, 'touches', {
+    value: Array.from({ length: remainingFingers }, () => ({})),
+  })
+  target.dispatchEvent(event)
 }
 
 const INNER_WIDTH = 390
@@ -64,6 +73,38 @@ describe('useEdgeSwipe', () => {
     fireTouch(window, 'touchstart', 100, 200)
     fireTouch(window, 'touchend', 200, 200)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('ignores a gesture that starts inside an open dialog', () => {
+    // Panning a zoomed portrait in the viewer must not close the member-list
+    // drawer behind it.
+    renderHook(() => useEdgeSwipe({ open: true, onOpen, onClose }))
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    document.body.appendChild(dialog)
+
+    fireTouch(dialog, 'touchstart', 100, 200)
+    fireTouch(window, 'touchend', 200, 200)
+
+    expect(onClose).not.toHaveBeenCalled()
+    dialog.remove()
+  })
+
+  it('ignores both fingers of a pinch inside an open dialog', () => {
+    renderHook(() => useEdgeSwipe({ open: true, onOpen, onClose }))
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    document.body.appendChild(dialog)
+
+    // Two-finger pinch: one finger lifts at a time, both touch starts were
+    // in the viewer.
+    fireTouch(dialog, 'touchstart', 100, 200, 1)
+    fireTouch(dialog, 'touchstart', 140, 200, 2)
+    fireTouch(window, 'touchend', 300, 200, 1)
+    fireTouch(window, 'touchend', 380, 200, 0)
+
+    expect(onClose).not.toHaveBeenCalled()
+    dialog.remove()
   })
 
   it('removes listeners on unmount', () => {

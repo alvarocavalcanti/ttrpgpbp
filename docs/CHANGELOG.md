@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-07
+
+### Changed
+
+- **Drag a zoomed picture with the mouse** — on desktop, you can now click and drag a zoomed image to move it around, the same way a trackpad or a finger already did. Double-click still fits it back on screen.
+- **Select a portrait to see it fullscreen** — selecting a player's or NPC's portrait in a message, or a player's portrait in the member list, opens it in the same fullscreen viewer as other images. Close with ✕ or Escape.
+
 ## 2026-12-03
 
 ### Fixed

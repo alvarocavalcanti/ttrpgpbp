@@ -245,6 +245,33 @@ describe('useFocusTrap', () => {
     expect(getByRole('button', { name: 'Inner Last' })).toHaveFocus()
   })
 
+  it('defers to a stacked dialog outside the container (portaled viewer over a drawer)', () => {
+    // The member-list drawer traps focus, but its portrait viewer is portaled
+    // to <body> and is therefore not a descendant of the drawer. Tab inside
+    // the viewer must not be pulled back into the drawer.
+    function DrawerAndViewer() {
+      const drawerRef = useRef<HTMLDivElement>(null)
+      useFocusTrap(drawerRef)
+      return (
+        <>
+          <div ref={drawerRef} data-testid="drawer">
+            <button type="button">Drawer First</button>
+            <button type="button">Drawer Last</button>
+          </div>
+          <div role="dialog" data-testid="viewer">
+            <button type="button">Zoom out</button>
+            <button type="button">Close</button>
+          </div>
+        </>
+      )
+    }
+    render(<DrawerAndViewer />)
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
+    zoomOut.focus()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    expect(zoomOut).toHaveFocus()
+  })
+
   it('skips focusables inside a hidden subtree', () => {
     // Tabs keep every panel mounted and mark the inactive ones `hidden`. Those
     // controls are out of the tab order, so the trap must ignore them too —

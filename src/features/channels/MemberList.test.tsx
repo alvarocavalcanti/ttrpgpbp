@@ -204,6 +204,17 @@ describe('MemberList', () => {
     expect(screen.queryByDisplayValue('Sidekick')).not.toBeInTheDocument()
   })
 
+  it('opens a roster portrait in the fullscreen viewer', () => {
+    const withPortrait = mockMembers.map(m => m.id === 'm2' ? { ...m, character_avatar_url: 'https://example.com/portrait.png' } : m)
+
+    render(<StatefulMemberList members={withPortrait} isGM={false} gmId="u1" myUserId="u1" channelId="c1" onUpdate={vi.fn()} />, { wrapper: MemoryRouter })
+
+    fireEvent.click(screen.getByRole('button', { name: "View Sidekick's portrait fullscreen" }))
+
+    expect(screen.getByRole('dialog', { name: "Sidekick's portrait" })).toBeInTheDocument()
+    expect(screen.getByAltText("Sidekick's portrait")).toHaveAttribute('src', 'https://example.com/portrait.png')
+  })
+
   // #743: the GM can remove another member's portrait, but never upload one.
   it('lets the GM remove another member’s portrait', async () => {
     const { update, urlEq } = mockPortraitRemoval()
