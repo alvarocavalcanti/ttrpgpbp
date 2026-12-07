@@ -26,13 +26,15 @@ describe('computeResizedDimensions', () => {
 describe('resizeImageFile', () => {
   const createBitmap = vi.fn()
   const drawImage = vi.fn()
+  const context = { drawImage, imageSmoothingQuality: 'low' }
 
   beforeEach(() => {
     createBitmap.mockReset()
     drawImage.mockReset()
+    context.imageSmoothingQuality = 'low'
     createBitmap.mockResolvedValue({ width: 1600, height: 900, close: vi.fn() })
     vi.stubGlobal('createImageBitmap', createBitmap)
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as any)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as any)
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb: BlobCallback) {
       cb(new Blob(['fake'], { type: 'image/jpeg' }) as Blob)
     })
@@ -55,6 +57,8 @@ describe('resizeImageFile', () => {
     // chat box before the image loads.
     expect(resized.width).toBe(512)
     expect(resized.height).toBe(288)
+    // High-quality sampling matters most on these steep reductions.
+    expect(context.imageSmoothingQuality).toBe('high')
   })
 
   it('throws when the canvas context is unavailable', async () => {

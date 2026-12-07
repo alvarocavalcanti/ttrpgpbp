@@ -7,6 +7,7 @@ import { sortMembers } from '../../lib/memberOrder'
 import { EditCharacterModal } from './EditCharacterModal'
 import { useCharacter } from './useCharacter'
 import { SignedImg } from '../../components/SignedImg'
+import { PortraitButton } from '../../components/PortraitButton'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { TextPromptSheet } from '../../components/TextPromptSheet'
 import { useMemberModeration } from './useMemberModeration'
@@ -224,12 +225,18 @@ export function MemberList({ members, isGM, gmId, myUserId, gameSystem = 'none',
               <div className={`flex items-center space-x-3 ${member.is_away ? 'opacity-60' : ''}`}>
                 <div className="flex-shrink-0 relative">
                   {member.character_avatar_url || member.profile?.avatar_url ? (
-                    <SignedImg 
-                      className={`h-10 w-10 rounded-full object-cover ${member.is_away ? 'grayscale' : ''}`} 
-                      src={member.character_avatar_url || member.profile?.avatar_url || ''} 
-                      alt="" 
-                      referrerPolicy="no-referrer"
-                    />
+                    <PortraitButton
+                      src={member.character_avatar_url || member.profile?.avatar_url || ''}
+                      alt={`${member.character_name}'s portrait`}
+                      className="flex-shrink-0"
+                    >
+                      <SignedImg 
+                        className={`h-10 w-10 rounded-full object-cover ${member.is_away ? 'grayscale' : ''}`} 
+                        src={member.character_avatar_url || member.profile?.avatar_url || ''} 
+                        alt="" 
+                        referrerPolicy="no-referrer"
+                      />
+                    </PortraitButton>
                   ) : (
                     <div className={`h-10 w-10 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-500 dark:text-primary-400 ${member.is_away ? 'grayscale' : ''}`}>
                       {member.character_name[0].toUpperCase()}
