@@ -4,7 +4,7 @@ import App, { isUnrenderedOwnWrite } from './App'
 import { supabase } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
 import { setTextSize } from './hooks/useTextSize'
-import { clearRealtimeStatus, reportRealtimeStatus } from './lib/realtime'
+import { clearRealtimeStatus } from './lib/realtime'
 
 vi.mock('./lib/analytics', () => ({
   trackEvent: vi.fn(),
@@ -1236,7 +1236,7 @@ describe('App messages menu item', () => {
   })
 })
 
-describe('App floating banner host (#620)', () => {
+describe('AppNav connection chip (#882)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.setItem('changelog:forever', 'true')
@@ -1251,14 +1251,12 @@ describe('App floating banner host (#620)', () => {
     clearRealtimeStatus('banner-host-test')
   })
 
-  it('renders the connection banner inside the floating host on a channel route', async () => {
-    // Regression test for #620: the realtime banner used to sit in flow above
-    // <main>, pushing the whole channel down and making the document
-    // scrollable on the channel route (where AppNav returns null). It must now
-    // live in the floating host so it never changes the document height.
-    // Asserted literally (host test id + fixed) so a return to in-flow fails.
+  it('renders the offline chip in the app header, not the floating banner host', async () => {
+    // Issue #882: connection state is a persistent condition, so it lives in
+    // the header, not as a floating card above modals. Asserted literally so a
+    // return to the host fails.
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
-      data: { session: null },
+      data: { session: { user: { id: '123' } } },
       error: null,
     } as any)
 
@@ -1266,16 +1264,37 @@ describe('App floating banner host (#620)', () => {
       data: { subscription: { unsubscribe: vi.fn() } },
     } as any)
 
-    window.history.pushState({}, '', '/channel/c1')
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: { id: '123', display_name: 'Test User', avatar_url: null, terms_version: '2026-09-29' },
+      error: null,
+    })
+    const profileChain = { select: () => ({ eq: () => ({ single: mockSingle }) }) }
+    const empty = { data: [], error: null }
+    const listChain = {
+      select: () => listChain,
+      eq: () => listChain,
+      order: () => Promise.resolve(empty),
+      gt: () => Promise.resolve({ count: 0, error: null }),
+      maybeSingle: () => Promise.resolve({ data: null, error: null }),
+      // eslint-disable-next-line unicorn/no-thenable
+      then: (cb: any) => Promise.resolve(empty).then(cb),
+    }
+    vi.mocked(supabase.from).mockImplementation((table: string) => {
+      if (table === 'profiles') return profileChain as any
+      return listChain as any
+    })
+
+    window.history.pushState({}, '', '/')
     render(<App />)
-    window.history.replaceState({}, '', '/')
+    await screen.findByRole('tab', { name: 'My Games' })
 
-    act(() => reportRealtimeStatus('banner-host-test', 'CHANNEL_ERROR'))
+    act(() => window.dispatchEvent(new Event('offline')))
 
-    const banner = await screen.findByTestId('realtime-banner')
-    const host = banner.closest('[data-testid="app-banner-host"]')
-    expect(host).not.toBeNull()
-    expect(host!.className).toContain('fixed')
+    const chip = await screen.findByTestId('connection-chip')
+    expect(chip).toHaveAttribute('data-state', 'offline')
+    expect(chip.closest('header')).not.toBeNull()
+    expect(chip.closest('[data-testid="app-banner-host"]')).toBeNull()
+    expect(screen.queryByTestId('realtime-banner')).not.toBeInTheDocument()
   })
 })
 

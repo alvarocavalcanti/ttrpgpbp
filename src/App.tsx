@@ -14,7 +14,7 @@ import { ChangelogProvider, useChangelog } from './features/changelog/useChangel
 import { useIsServerAdmin } from './hooks/useIsServerAdmin'
 import { ThemeToggle } from './components/ThemeToggle'
 import { TextSizeSheet } from './components/TextSizeSheet'
-import { RealtimeBanner } from './components/RealtimeBanner'
+import { ConnectionAnnouncer, ConnectionStatus } from './components/ConnectionStatus'
 import { PermissionBanner } from './features/notifications/PermissionBanner'
 import { CURRENT_TERMS_VERSION } from './features/auth/terms'
 import { PwaUpdateBanner } from './components/PwaUpdateBanner'
@@ -268,7 +268,8 @@ function AppNav() {
         Role by Post
       </Link>
       
-      <div className="flex items-center flex-shrink-0 gap-2">
+      <div className="flex items-center flex-shrink-0 gap-2 min-h-11">
+        <ConnectionStatus />
         {showLobbySearch && (
           <form className="relative hidden md:block" onSubmit={(e) => e.preventDefault()}>
             <svg className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400 dark:text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -544,13 +545,18 @@ function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`${fillViewport ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'} bg-surface-50 dark:bg-surface-900 flex flex-col`}>
+      {/* One announcement owner for the whole app: the header chips are
+          swapped on every lobby <-> channel navigation, so a live region
+          inside one would repeat on each mount. */}
+      <ConnectionAnnouncer />
       <AppNav />
-      {/* Single floating banner host (issue #620): every transient banner lives
-          here so none of them changes the document height or pushes the layout
-          down. The container is pointer-transparent so only the cards intercept
+      {/* Single floating banner host (issue #620): transient, actionable
+          banners live here so none of them changes the document height or
+          pushes the layout down. Connection state moved to the header chip
+          (issue #882) — it is a persistent condition, not an interruption.
+          The container is pointer-transparent so only the cards intercept
           taps. z-[60] sits above the z-50 modals, like before. */}
       <div data-testid="app-banner-host" className="fixed top-3 inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 pointer-events-none">
-        <RealtimeBanner />
         <PwaUpdateBanner />
         <InstallBannerGate />
         <PermissionBannerGate />

@@ -19,6 +19,7 @@ import { ChannelMediaPanel } from './ChannelMediaPanel'
 import type { ChatMessage, Member } from '../chat/types'
 import { useAuth } from '../auth/useAuth'
 import { SignedImg } from '../../components/SignedImg'
+import { ConnectionStatus } from '../../components/ConnectionStatus'
 import { usePushNotifications } from '../notifications/usePushNotifications'
 import { notifyChannelRead, refreshAppBadge } from '../../lib/channelRead'
 import { trackEvent } from '../../lib/analytics'
@@ -536,6 +537,9 @@ export function ChannelView() {
                 <div data-testid="channel-name-skeleton" className="h-6 w-40 rounded bg-surface-200 dark:bg-surface-700 animate-pulse" />
               )}
             </div>
+            <div className="flex items-center">
+              <ConnectionStatus />
+            </div>
           </div>
           <MessageSkeletons />
         </div>
@@ -630,6 +634,7 @@ export function ChannelView() {
 
           {/* Tools live in the sidebar menu (issue #382): search + roll history */}
           <div className="flex items-center">
+            <ConnectionStatus />
             <button
               type="button"
               aria-label={showFavoritesOnly ? 'Show all messages' : 'Show favorites only'}
@@ -755,7 +760,7 @@ export function ChannelView() {
 
         {/* Issue #825: one quiet line when the timeline on screen came from
             this device instead of the network. The long explanation lives in
-            the global connection card, not here. */}
+            the offline header chip, not here. */}
         {messagesStale && messagesCachedAt && messages.length > 0 && (
           <div
             role="status"
