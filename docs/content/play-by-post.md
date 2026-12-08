@@ -6,6 +6,8 @@ Play-by-post is tabletop roleplaying played in writing, one post at a time. It i
 
 Role by Post is a chat-first app built for exactly that rhythm.
 
+<!-- video -->
+
 ## Why play-by-post
 
 - **No scheduling.** The game does not need everyone online at once. Post from the bus, a lunch break, or late at night.
@@ -30,6 +32,12 @@ Asynchronous play lives or dies on knowing when it is your turn. Role by Post tr
 
 Because it runs in the browser and installs like an app, a campaign travels with you across phone, tablet, and desktop. **Full-text search** finds any moment in the story, and you can **export the whole chat history to Markdown** whenever you want to keep it.
 
+## Play by post or play by chat?
+
+The two names describe the same written game, and most tables use them interchangeably. Where they differ is the pace. **Play by post** is turn-based and can stretch over days, which suits a group that cannot share a four-hour evening. **Play by chat** usually means everyone is online together, typing in real time.
+
+Role by Post does not make you choose. Post when you can, and when the table happens to be online at the same time the conversation simply moves faster. Either way it lands in the same timeline, so a fast evening and a slow week read back as one story.
+
 ## What it is not
 
 Role by Post is deliberately not a virtual tabletop. There are no battle maps, tactical grids, animated dice, or AI-generated content. It is the conversation — the part of tabletop roleplaying that play-by-post does best — with the tools that keep that conversation moving.
@@ -38,4 +46,4 @@ Bring any tabletop RPG. Generic play is built in, and optional Shadowdark charac
 
 ## Start a story
 
-Sign in with Google or a one-time email link and create your first campaign in minutes. [See the full feature list](/features) or read [how to run a play-by-post game](/how-to/run-play-by-post).
+Sign in with Google or a one-time email link and create your first campaign in minutes. [See the full feature list](/features) or read [how to run a play-by-post game](/how-to/run-play-by-post). If you would rather join an existing table, [browse the games recruiting players](/directory); if you are weighing up other platforms, see [how Role by Post compares with Discord](/vs/discord) or [play D&D by post](/how-to/play-by-post-dnd).

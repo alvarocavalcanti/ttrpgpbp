@@ -7,7 +7,7 @@ import { canonicalUrl, faqJsonLd, siteJsonLd } from './seo.ts'
 import { FAQ_ITEMS } from './faq.ts'
 import { AUTHOR } from './author.ts'
 import { CONTENT_ROUTES } from './contentRoutes.ts'
-import type { Breadcrumb } from './contentRoutes.ts'
+import type { Breadcrumb, ContentVideo } from './contentRoutes.ts'
 import { HELP_TOPICS, PUBLIC_ROUTES, ROUTES } from './publicRoutes.ts'
 
 type JsonLd = Record<string, unknown>
@@ -110,6 +110,26 @@ const HOW_TO_STEPS: Record<string, HowToStep[]> = {
   ],
 }
 
+// The demo video on a content page. Google needs name, thumbnailUrl,
+// uploadDate and contentUrl to consider a video rich result; duration and the
+// natural size are recommended extras. Self-hosted on purpose: an embed would
+// attribute the result to the video's own URL (youtube.com), not to this page.
+function videoJsonLd(video: ContentVideo, siteUrl: string, pageUrl: string): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: video.label,
+    description: video.caption,
+    thumbnailUrl: canonicalUrl(siteUrl, video.poster),
+    uploadDate: video.uploadDate,
+    duration: video.duration,
+    contentUrl: canonicalUrl(siteUrl, video.src),
+    width: video.width,
+    height: video.height,
+    url: pageUrl,
+  }
+}
+
 // Maps a public route path to its structured data. Returns [] for routes with
 // no schema (privacy, terms).
 export function jsonLdForRoute(path: string, siteUrl: string): JsonLd[] {
@@ -192,7 +212,8 @@ export function jsonLdForRoute(path: string, siteUrl: string): JsonLd[] {
   const primary = steps
     ? howToJsonLd({ name: route.title, description: route.description, url, steps })
     : articleJsonLd({ headline: route.title, description: route.description, url })
-  return [primary, breadcrumbJsonLd(breadcrumbs, path, siteUrl)]
+  const video = content?.video ? videoJsonLd(content.video, siteUrl, url) : null
+  return [primary, ...(video ? [video] : []), breadcrumbJsonLd(breadcrumbs, path, siteUrl)]
 }
 
 // Serializes the JSON-LD nodes into `<script>` tags for the prerender <head>.

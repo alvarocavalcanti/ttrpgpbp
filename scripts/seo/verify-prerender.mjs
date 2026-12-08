@@ -3,7 +3,7 @@
 // absent. Run after `npm run build:seo`.
 //
 // Run: node scripts/seo/verify-prerender.mjs
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PUBLIC_ROUTES, isDisallowedByRobots } from '../../src/lib/publicRoutes.ts'
@@ -26,6 +26,24 @@ function read(relative) {
 function outputFile(path) {
   return path === '/' ? 'index.html' : `${path.replace(/^\//, '')}.html`
 }
+
+// Cloudflare Pages refuses to deploy a single asset larger than 25 MiB, and the
+// failure only shows up at the deploy step. A committed video is the one asset
+// that can reach it, so fail the local check instead.
+const MAX_ASSET_BYTES = 25 * 1024 * 1024
+
+function checkAssetSizes(dir, relative = '') {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const file = join(dir, entry.name)
+    const name = relative ? `${relative}/${entry.name}` : entry.name
+    if (entry.isDirectory()) checkAssetSizes(file, name)
+    else if (statSync(file).size > MAX_ASSET_BYTES) {
+      errors.push(`${name}: larger than the 25 MiB Cloudflare Pages file limit`)
+    }
+  }
+}
+
+if (existsSync(dist)) checkAssetSizes(dist)
 
 // The snapshot serializes `&` as `&amp;` inside `<title>` (e.g. "D&D"), so
 // compare entity-decoded text against the registry's plain string.

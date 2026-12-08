@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## 2026-12-08
 
+### Added
+
+- **Watch a real campaign before you start** — the [play-by-post page](/play-by-post) now opens with a sped-up video of an actual session: scene prose, an NPC talking in character, a persuasion check, and the out-of-character room keeping the story clean. Nothing starts playing on its own: the video shows its first frame and downloads only when you press play.
+
 ### Changed
 
 - **Connection status moved into the header** — a small chip now shows when you are offline or when a reconnect has lasted more than a couple of seconds. Brief reconnects stay silent instead of interrupting with a floating card, and the offline status opens the saved-content explanation when you tap it.

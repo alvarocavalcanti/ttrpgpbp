@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import MarkdownImpl from '../../components/MarkdownImpl'
 import { Seo } from '../../components/Seo'
@@ -6,7 +6,7 @@ import { AuthorByline } from '../../components/AuthorByline'
 import { ImageViewerModal } from '../../components/ImageViewerModal'
 import { normalizePath } from '../../lib/publicRoutes'
 import { CONTENT_ROUTES } from '../../lib/contentRoutes'
-import type { ContentShot } from '../../lib/contentRoutes'
+import type { ContentShot, ContentVideo } from '../../lib/contentRoutes'
 import { thumbSrc } from '../../lib/helpImages'
 import { trackEvent } from '../../lib/analytics'
 import { useAuth } from '../auth/useAuth'
@@ -14,12 +14,23 @@ import { MarketingHeader } from '../marketing/MarketingHeader'
 import { SiteFooter } from '../marketing/SiteFooter'
 import { getContentDoc } from './contentPages'
 
-// Placement marker for a doc's in-flow screenshots (see CONTENT_ROUTES.shots).
-// A marker rather than a heading parse, so where the gallery lands is explicit
-// and never guessed from the prose.
-// shortcut: one marker per doc; upgrade to a remark directive if a page ever
-// needs two galleries.
-const SHOT_MARKER = '<!-- shots -->'
+// Placement markers for a doc's in-flow media. Markers rather than a heading
+// parse, so where the media lands is explicit and never guessed from the prose.
+// Several markers may appear in one body; they render in document order.
+const MEDIA_MARKER = /<!-- (video|shots) -->/
+
+type ContentSegment = { kind: 'text' | 'video' | 'shots'; body: string }
+
+// `split` with a capture group alternates text and marker name, so the body
+// becomes prose/`video`/prose/`shots`/prose without a second parse.
+function splitBody(body: string): ContentSegment[] {
+  const segments: ContentSegment[] = body.split(MEDIA_MARKER).map((part, index) =>
+    index % 2 === 1
+      ? { kind: part as 'video' | 'shots', body: '' }
+      : { kind: 'text', body: part.trim() },
+  )
+  return segments.filter((segment) => segment.kind !== 'text' || segment.body !== '')
+}
 
 const CTA_BUTTON =
   'inline-flex items-center justify-center min-h-11 px-6 py-3 text-base font-semibold rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors'
@@ -106,6 +117,33 @@ function ShotGrid({ shots, path }: { shots: ContentShot[]; path: string }) {
   )
 }
 
+// The doc's demo video. Poster first and `preload="none"`, so nothing is
+// downloaded until the visitor presses play and the page's weight and LCP are
+// exactly what they were before the video existed.
+function DemoVideo({ video }: { video: ContentVideo }) {
+  return (
+    <figure className="not-prose my-8 m-0">
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- the recording is silent (no audio track to caption); the aria-label and caption describe it */}
+      <video
+        controls
+        preload="none"
+        playsInline
+        poster={video.poster}
+        width={video.width}
+        height={video.height}
+        aria-label={video.label}
+        className="w-full h-auto rounded-xl border-2 border-surface-200 dark:border-surface-700 shadow bg-black"
+      >
+        <source src={video.src} type="video/mp4" />
+        {video.caption}
+      </video>
+      <figcaption className="mt-2 text-center text-xs text-surface-600 dark:text-surface-400">
+        {video.caption}
+      </figcaption>
+    </figure>
+  )
+}
+
 // Generic prerendered public content page (issue #644): pillar, how-to guides,
 // and comparison pages. Must stay Suspense-free — a lazy boundary inside a
 // browser-prerendered tree throws React #418 (see App.tsx and verify-hydration).
@@ -118,10 +156,8 @@ export function ContentPage() {
 
   if (!route || !doc) return null
 
-  const markerAt = doc.body.indexOf(SHOT_MARKER)
-  const hasMarker = markerAt !== -1
-  const lead = hasMarker ? doc.body.slice(0, markerAt).trim() : ''
-  const rest = hasMarker ? doc.body.slice(markerAt + SHOT_MARKER.length).trim() : doc.body
+  const segments = splitBody(doc.body)
+  const firstMedia = segments.findIndex((segment) => segment.kind !== 'text')
 
   return (
     <div className="min-h-screen bg-surface-50 dark:bg-surface-900 flex flex-col">
@@ -157,10 +193,20 @@ export function ContentPage() {
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-surface-900 dark:text-surface-100">
             {doc.title}
           </h1>
-          {hasMarker && <MarkdownImpl>{lead}</MarkdownImpl>}
-          {hasMarker && route.shots && <ShotGrid shots={route.shots} path={path} />}
-          {hasMarker && !user && <CtaCard location="after_intro" path={path} copy="Play your next campaign here" />}
-          <MarkdownImpl>{rest}</MarkdownImpl>
+          {segments.map((segment, index) => (
+            <Fragment key={index}>
+              {segment.kind === 'text' ? (
+                <MarkdownImpl>{segment.body}</MarkdownImpl>
+              ) : segment.kind === 'shots' ? (
+                route.shots && <ShotGrid shots={route.shots} path={path} />
+              ) : (
+                route.video && <DemoVideo video={route.video} />
+              )}
+              {index === firstMedia && !user && (
+                <CtaCard location="after_intro" path={path} copy="Play your next campaign here" />
+              )}
+            </Fragment>
+          ))}
         </article>
 
         {!user && <CtaCard location="bottom" path={path} copy="Your table is waiting" />}

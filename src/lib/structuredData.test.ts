@@ -112,7 +112,6 @@ describe('jsonLdForRoute', () => {
 
   it('emits Article + BreadcrumbList for the pillar and comparison pages', () => {
     for (const path of [
-      '/play-by-post',
       '/vs/discord',
       '/alternatives',
       '/alternatives/rpol',
@@ -121,6 +120,23 @@ describe('jsonLdForRoute', () => {
       const types = jsonLdForRoute(path, SITE).map((n) => n['@type'])
       expect(types).toEqual(['Article', 'BreadcrumbList'])
     }
+  })
+
+  it('describes the play-by-post demo video for video rich results', () => {
+    const nodes = jsonLdForRoute('/play-by-post', SITE)
+    expect(nodes.map((n) => n['@type'])).toEqual(['Article', 'VideoObject', 'BreadcrumbList'])
+    // Self-hosted: contentUrl points at rolebypost.com, so the rich result
+    // opens this page instead of a third-party player.
+    expect(nodes[1]).toMatchObject({
+      name: 'Play-by-Post demo: a game master and three players in one Role by Post campaign',
+      thumbnailUrl: `${SITE}/videos/play-by-post-demo-poster.jpg`,
+      contentUrl: `${SITE}/videos/play-by-post-demo.mp4`,
+      uploadDate: '2026-12-08',
+      duration: 'PT1M34S',
+      width: 1920,
+      height: 1080,
+      url: `${SITE}/play-by-post`,
+    })
   })
 
   it('gives the alternatives hub a real breadcrumb target on the comparison pages', () => {
