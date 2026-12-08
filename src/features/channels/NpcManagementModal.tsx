@@ -43,6 +43,11 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
   // the GM must fix. The field discriminator keeps the add and rename forms
   // from showing each other's error.
   const [nameError, setNameError] = useState<{ field: 'add' | 'rename'; message: string } | null>(null)
+  // Clear only the error the acting form owns: typing in Add must not make an
+  // open rename error vanish while its field is still empty.
+  const clearNameError = (field: 'add' | 'rename') => {
+    setNameError(prev => (prev?.field === field ? null : prev))
+  }
 
   const handleAdd = async () => {
     const name = newName.trim()
@@ -52,7 +57,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
     }
     const ok = await createNpc(name, newAvatar || randomNpcIconUrl())
     if (ok) {
-      setNameError(null)
+      clearNameError('add')
       addToast(`NPC ${name} created.`, 'success')
       setNewName('')
       setNewAvatar(null)
@@ -71,7 +76,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
     }
     const ok = await renameNpc(editingId, name)
     if (ok) {
-      setNameError(null)
+      clearNameError('rename')
       addToast(`NPC renamed to ${name}.`, 'success')
       onUpdate()
     } else {
@@ -170,14 +175,14 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
                           <div className="flex items-center gap-2">
                             <input
                               value={editName}
-                              onChange={(e) => { setEditName(e.target.value); setNameError(null) }}
+                              onChange={(e) => { setEditName(e.target.value); clearNameError('rename') }}
                               maxLength={MAX_NPC_NAME_LENGTH}
                               aria-label="NPC name"
                               aria-invalid={nameError?.field === 'rename' || undefined}
                               aria-describedby={nameError?.field === 'rename' ? 'npc-rename-error' : undefined}
                               className="min-w-0 flex-1 min-h-11 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm px-3 focus:ring-indigo-500 focus:border-indigo-500"
                               autoFocus
-                              onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') { setEditingId(null); setNameError(null) } }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') { setEditingId(null); clearNameError('rename') } }}
                             />
                             <button
                               type="button"
@@ -199,13 +204,13 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-1 sm:flex-shrink-0">
                       {editingId === npc.id ? (
-                        <button type="button" onClick={() => { setEditingId(null); setNameError(null) }} className="h-11 w-11 flex items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400" aria-label="Cancel rename">
+                        <button type="button" onClick={() => { setEditingId(null); clearNameError('rename') }} className="h-11 w-11 flex items-center justify-center text-gray-400 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-400" aria-label="Cancel rename">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => { setEditingId(npc.id); setEditName(npc.name); setNameError(null) }}
+                          onClick={() => { setEditingId(npc.id); setEditName(npc.name); clearNameError('rename') }}
                           className="h-11 w-11 flex items-center justify-center text-gray-400 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
                           aria-label={`Rename ${npc.name}`}
                         >
@@ -260,7 +265,7 @@ export function NpcManagementModal({ channelId, onClose, onUpdate }: NpcManageme
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={newName}
-                  onChange={(e) => { setNewName(e.target.value); setNameError(null) }}
+                  onChange={(e) => { setNewName(e.target.value); clearNameError('add') }}
                   placeholder="NPC name"
                   aria-label="New NPC name"
                   aria-invalid={nameError?.field === 'add' || undefined}

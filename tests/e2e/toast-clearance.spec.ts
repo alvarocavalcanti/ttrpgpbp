@@ -71,10 +71,15 @@ test.describe('Toast stack clearance (#883)', () => {
       }
       const toastRect = container.getBoundingClientRect();
       const sendRect = send.getBoundingClientRect();
+      // Where the composer would start if it fit the viewport: viewport minus
+      // its own height, minus a small margin. Asserting against this — rather
+      // than its live top — keeps the cap honest even while the column
+      // overflows and pushes the composer below the fold (#885).
+      const composerBox = (composer.parentElement ?? composer).getBoundingClientRect();
+      const composerReservedTop = window.innerHeight - composerBox.height - 8;
       // Probe the part of Send that is actually on screen: the point must still
       // resolve to Send (or an icon inside it), which fails if the toast layer
-      // intercepts the tap. The composer's own fit at 320px is a separate
-      // concern tracked in its own issue.
+      // intercepts the tap.
       const probeY = Math.min(sendRect.bottom, window.innerHeight) - 2;
       const hit = probeY > sendRect.top
         ? document.elementFromPoint(sendRect.left + sendRect.width / 2, probeY)
@@ -83,12 +88,14 @@ test.describe('Toast stack clearance (#883)', () => {
         viewportH: window.innerHeight,
         containerBottom: toastRect.bottom,
         composerTop: composer.getBoundingClientRect().top,
+        composerReservedTop,
         sendTop: sendRect.top,
         hitIsSend: Boolean(hit?.closest('[aria-label="Send"]')),
       };
     });
 
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.composerTop + 1);
+    expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.composerReservedTop);
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.sendTop + 1);
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.viewportH);
     expect(metrics.hitIsSend).toBe(true);

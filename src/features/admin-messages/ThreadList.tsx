@@ -490,7 +490,6 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                         maxLength={300}
                         value={question.prompt}
                         onChange={e => updateQuestion(question.key, { prompt: e.target.value })}
-                        aria-invalid={questionsError ? true : undefined}
                         aria-describedby={questionsError ? 'poll-questions-error' : undefined}
                         className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-sm text-gray-900 dark:text-white"
                       />
@@ -537,6 +536,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                               maxLength={150}
                               value={option}
                               onChange={e => updateOption(question.key, optionIndex, e.target.value)}
+                              aria-describedby={questionsError ? 'poll-questions-error' : undefined}
                               placeholder={`Option ${optionIndex + 1}`}
                               className="flex-1 min-w-0 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-sm text-gray-900 dark:text-white"
                             />

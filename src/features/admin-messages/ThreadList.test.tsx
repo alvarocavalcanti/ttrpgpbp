@@ -661,6 +661,38 @@ describe('NewThreadModal poll composer', () => {
     expect(createPoll).not.toHaveBeenCalled()
   })
 
+  it('refuses an announcement with a blank subject and shows the inline error', async () => {
+    const createThread = vi.fn()
+    mockHookReturn({ createThread })
+
+    render(<ThreadList onSelectThread={vi.fn()} />)
+    fireEvent.click(screen.getByText('New'))
+    // Announcement is the default type for a server admin.
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Body' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Send' }).closest('form') as HTMLFormElement)
+
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('A subject is required (100 characters max).')
+    expect(screen.getByLabelText('Subject')).toHaveAttribute('aria-describedby', 'new-message-subject-error')
+    expect(createThread).not.toHaveBeenCalled()
+  })
+
+  it('does not require a subject for a direct message', async () => {
+    const createThread = vi.fn().mockResolvedValue(mockThread)
+    mockHookReturn({ createThread })
+    mockRecipients({ recipients: [{ id: 'u-2', display_name: 'Bob' }] })
+
+    render(<ThreadList onSelectThread={vi.fn()} />)
+    fireEvent.click(screen.getByText('New'))
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'dm' } })
+    fireEvent.change(screen.getByLabelText('To user'), { target: { value: 'u-2' } })
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Body' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Send' }).closest('form') as HTMLFormElement)
+
+    await waitFor(() => expect(createThread).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('keeps the composer open when publishing fails', async () => {
     const createPoll = vi.fn().mockResolvedValue(null)
     mockHookReturn({ createPoll })

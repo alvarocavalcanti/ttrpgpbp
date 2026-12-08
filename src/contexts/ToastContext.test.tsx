@@ -112,8 +112,8 @@ describe('ToastContext', () => {
     const container = screen.getByTestId('toast-container')
     expect(container).toHaveClass('top-20')
     expect(container).toHaveClass('right-4')
-    // 12rem total reserves the top offset plus the composer at the bottom.
-    expect(container).toHaveClass('max-h-[calc(100dvh-12rem)]')
+    // 16rem total reserves the top offset plus the composer at the bottom.
+    expect(container).toHaveClass('max-h-[calc(100dvh-16rem)]')
     expect(container).not.toHaveClass('bottom-4')
   })
 

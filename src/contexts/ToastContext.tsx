@@ -83,11 +83,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       
       {/* Toast Container — top-right, below the app and channel headers. The
-          height cap also reserves 7rem at the bottom so the stack never grows
-          over the channel composer or its Send button, even at 320px tall. */}
+          height cap reserves the bottom 11rem for the composer: its measured
+          height is ~10rem (toolbar + input + action row), and the old 7rem
+          reserve only cleared it because the column overflowed at 320px tall
+          (#885). 5rem top + 11rem bottom = 16rem. */}
       <div
         data-testid="toast-container"
-        className="fixed top-20 right-4 z-50 flex max-h-[calc(100dvh-12rem)] flex-col gap-2 overflow-y-auto pointer-events-auto"
+        className="fixed top-20 right-4 z-50 flex max-h-[calc(100dvh-16rem)] flex-col gap-2 overflow-y-auto pointer-events-auto"
       >
         {toasts.map(toast => (
           <div

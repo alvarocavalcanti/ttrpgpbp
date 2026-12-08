@@ -217,6 +217,18 @@ describe('NpcManagementModal', () => {
     expect(screen.getByTestId('toast-container')).not.toHaveTextContent('Enter a name for the NPC.')
   })
 
+  it('keeps the rename error when the GM types in the Add field', async () => {
+    render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+    fireEvent.click(screen.getByLabelText('Rename Goblin King'))
+    fireEvent.change(screen.getByLabelText('NPC name'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a name for the NPC.')
+
+    fireEvent.change(screen.getByLabelText('New NPC name'), { target: { value: 'Orc' } })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a name for the NPC.')
+  })
+
   it('repictures an NPC from the icon picker', async () => {
     render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
     fireEvent.click(screen.getByLabelText('Choose portrait for Goblin King'))
