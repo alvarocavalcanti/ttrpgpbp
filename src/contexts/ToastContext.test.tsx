@@ -55,7 +55,7 @@ describe('ToastContext', () => {
     expect(screen.getByText('Info!')).toBeInTheDocument()
   })
 
-  it('auto-dismisses toast after 3 seconds', () => {
+  it('auto-dismisses a success toast after 3 seconds', () => {
     render(
       <ToastProvider>
         <TestComponent />
@@ -67,6 +67,53 @@ describe('ToastContext', () => {
 
     act(() => { vi.advanceTimersByTime(3000) })
     expect(screen.queryByText('Success!')).not.toBeInTheDocument()
+  })
+
+  it('keeps an error on screen long enough to read', () => {
+    render(
+      <ToastProvider>
+        <TestComponent />
+      </ToastProvider>
+    )
+
+    act(() => { screen.getByText('Add Error').click() })
+
+    act(() => { vi.advanceTimersByTime(5999) })
+    expect(screen.getByText('Error!')).toBeInTheDocument()
+
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(screen.queryByText('Error!')).not.toBeInTheDocument()
+  })
+
+  it('lets an error be dismissed before its timer runs out', () => {
+    render(
+      <ToastProvider>
+        <TestComponent />
+      </ToastProvider>
+    )
+
+    act(() => { screen.getByText('Add Error').click() })
+    act(() => { vi.advanceTimersByTime(1000) })
+    act(() => { screen.getByRole('button', { name: 'Close' }).click() })
+
+    expect(screen.queryByText('Error!')).not.toBeInTheDocument()
+    // The cleared timer must not resurrect or leak past the dismissal.
+    act(() => { vi.advanceTimersByTime(6000) })
+    expect(screen.queryByText('Error!')).not.toBeInTheDocument()
+  })
+
+  it('stacks toasts below the header, clear of the message composer', () => {
+    render(
+      <ToastProvider>
+        <TestComponent />
+      </ToastProvider>
+    )
+
+    const container = screen.getByTestId('toast-container')
+    expect(container).toHaveClass('top-20')
+    expect(container).toHaveClass('right-4')
+    expect(container).toHaveClass('max-h-[calc(100dvh-6rem)]')
+    expect(container).not.toHaveClass('bottom-4')
   })
 
   it('removes toast when close button is clicked', () => {

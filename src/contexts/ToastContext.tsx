@@ -16,7 +16,10 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | undefined>(undefined)
 
 const MAX_TOASTS = 5
-const TOAST_AUTO_DISMISS_MS = 3000
+// Errors carry the instruction the user has to act on; confirmations do not.
+// 3s is below NN/g's 5-second snackbar baseline, so errors get 6s. A new type
+// without a duration fails the type check instead of dismissing instantly.
+const TOAST_DURATION_MS: Record<ToastType, number> = { success: 3000, info: 3000, error: 6000 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -48,10 +51,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       return kept
     })
 
-    // Auto remove after 3 seconds
+    // Auto remove after the type's duration (errors last longer)
     const timer = setTimeout(() => {
       removeToast(id)
-    }, TOAST_AUTO_DISMISS_MS)
+    }, TOAST_DURATION_MS[type])
     timers.set(id, timer)
   }, [removeToast, timers])
 
@@ -69,8 +72,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={contextValue}>
       {children}
       
-      {/* Toast Container */}
-      <div className="fixed bottom-4 right-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col gap-2 overflow-y-auto pointer-events-auto">
+      {/* Toast Container — top-right, below the app and channel headers, so a
+          toast never covers the message composer or its Send button. */}
+      <div
+        data-testid="toast-container"
+        className="fixed top-20 right-4 z-50 flex max-h-[calc(100dvh-6rem)] flex-col gap-2 overflow-y-auto pointer-events-auto"
+      >
         {toasts.map(toast => (
           <div
             key={toast.id}
