@@ -21,11 +21,11 @@ const POPOVER_REM = 18
 // One owner for the polite announcement, mounted in AppShell. The chips are
 // swapped on every lobby <-> channel navigation (AppNav is null on a channel),
 // so an announcer inside a chip would repeat the sentence on each mount.
-// The status container stays mounted while connected: ARIA22 wants the live
-// region to exist before its message, not arrive populated.
+// The status container is part of the first render on both sides — empty while
+// connected — so ARIA22 is satisfied and hydration matches the prerendered
+// snapshot (the store's server snapshot is Connected).
 export function ConnectionAnnouncer() {
   const status = useRealtimeStatus()
-  if (isPrerender()) return null
 
   return (
     <span role="status" aria-live="polite" className="sr-only">

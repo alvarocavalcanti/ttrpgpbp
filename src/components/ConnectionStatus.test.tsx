@@ -194,8 +194,12 @@ describe('ConnectionStatus', () => {
     )
     act(() => window.dispatchEvent(new Event('offline')))
 
+    // The chip is transient client UI and stays out of the snapshot. The
+    // announcer's empty container is part of both renders (hydration-safe);
+    // only its text appears once the client takes over.
     expect(screen.queryByTestId('connection-chip')).not.toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    const announcement = screen.getByRole('status')
+    expect(announcement).toHaveTextContent("You're offline — showing saved content.")
     delete (window as unknown as { __PRERENDER__?: boolean }).__PRERENDER__
   })
 })
