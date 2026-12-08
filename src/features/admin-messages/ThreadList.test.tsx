@@ -603,7 +603,7 @@ describe('NewThreadModal poll composer', () => {
     })
   })
 
-  it('refuses a whitespace-only subject without calling the RPC', async () => {
+  it('refuses a whitespace-only subject with an inline error and no toast', async () => {
     const createPoll = vi.fn()
     const addToast = vi.fn()
     vi.mocked(useToast).mockReturnValue({ addToast, removeToast: vi.fn() } as any)
@@ -616,13 +616,31 @@ describe('NewThreadModal poll composer', () => {
     fireEvent.change(screen.getByLabelText('Option 2'), { target: { value: 'B' } })
     fireEvent.submit(screen.getByRole('button', { name: 'Publish Poll' }).closest('form') as HTMLFormElement)
 
-    await waitFor(() => {
-      expect(addToast).toHaveBeenCalledWith('A subject is required (100 characters max).', 'error')
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('A subject is required (100 characters max).')
+    expect(error).toHaveAttribute('id', 'new-message-subject-error')
+    const input = screen.getByLabelText('Subject')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'new-message-subject-error')
+    expect(input).toHaveValue('   ')
+    expect(addToast).not.toHaveBeenCalled()
     expect(createPoll).not.toHaveBeenCalled()
   })
 
-  it('refuses blank option labels without calling the RPC', async () => {
+  it('clears the subject error once the sender types', async () => {
+    mockHookReturn({ createPoll: vi.fn() })
+    openPollComposer()
+
+    fireEvent.submit(screen.getByRole('button', { name: 'Publish Poll' }).closest('form') as HTMLFormElement)
+    expect(await screen.findByRole('alert')).toHaveTextContent('A subject is required (100 characters max).')
+
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Feedback' } })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Subject')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('refuses blank option labels with an inline error and no toast', async () => {
     const createPoll = vi.fn()
     const addToast = vi.fn()
     vi.mocked(useToast).mockReturnValue({ addToast, removeToast: vi.fn() } as any)
@@ -635,12 +653,11 @@ describe('NewThreadModal poll composer', () => {
     fireEvent.change(screen.getByLabelText('Option 2'), { target: { value: 'B' } })
     fireEvent.submit(screen.getByRole('button', { name: 'Publish Poll' }).closest('form') as HTMLFormElement)
 
-    await waitFor(() => {
-      expect(addToast).toHaveBeenCalledWith(
-        'Every question needs a prompt, and choice questions need 2 to 5 labelled options.',
-        'error',
-      )
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Every question needs a prompt, and choice questions need 2 to 5 labelled options.')
+    expect(error).toHaveAttribute('id', 'poll-questions-error')
+    expect(screen.getByLabelText('Prompt')).toHaveAttribute('aria-describedby', 'poll-questions-error')
+    expect(addToast).not.toHaveBeenCalled()
     expect(createPoll).not.toHaveBeenCalled()
   })
 

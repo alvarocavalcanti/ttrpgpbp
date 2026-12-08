@@ -195,6 +195,10 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   const [gmId, setGmId] = useState('')
   const [questions, setQuestions] = useState<PollQuestionDraft[]>([newPollQuestion()])
   const [submitting, setSubmitting] = useState(false)
+  // Validation is inline: the message must sit beside the field it names, and
+  // the typed draft stays. No toast — this is something the sender must fix.
+  const [subjectError, setSubjectError] = useState<string | null>(null)
+  const [questionsError, setQuestionsError] = useState<string | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const { addToast } = useToast()
   const { recipients, loading: recipientsLoading, error: recipientsError, refetch: refetchRecipients } = useMessageRecipients(isServerAdmin)
@@ -224,6 +228,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   useFocusTrap(dialogRef)
 
   const updateQuestion = (key: string, patch: Partial<PollQuestionDraft>) => {
+    setQuestionsError(null)
     setQuestions(prev => prev.map(q => (q.key === key ? { ...q, ...patch } : q)))
   }
 
@@ -239,6 +244,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   }
 
   const updateOption = (key: string, index: number, value: string) => {
+    setQuestionsError(null)
     setQuestions(prev => prev.map(q => {
       if (q.key !== key) return q
       const options = [...q.options]
@@ -254,6 +260,9 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
   }
 
   const removeOption = (key: string, index: number) => {
+    // Dropping the offending label can make the form valid again; a stale
+    // message would then claim otherwise until the next submit.
+    setQuestionsError(null)
     setQuestions(prev => prev.map(q => (
       q.key === key && q.options.length > 2 ? { ...q, options: q.options.filter((_, i) => i !== index) } : q
     )))
@@ -261,15 +270,19 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSubmitting(true)
+    setSubjectError(null)
+    setQuestionsError(null)
+
+    // The subject input has no native `required`: that bubble is not a surface
+    // we can style or point at the field, so the check lives here and renders
+    // inline. A DM has no subject.
+    const trimmedSubject = subject.trim()
+    if (type !== 'dm' && !trimmedSubject) {
+      setSubjectError('A subject is required (100 characters max).')
+      return
+    }
 
     if (type === 'poll') {
-      const trimmedSubject = subject.trim()
-      if (!trimmedSubject) {
-        addToast('A subject is required (100 characters max).', 'error')
-        setSubmitting(false)
-        return
-      }
       const cleaned = questions.map(q => ({
         prompt: q.prompt.trim(),
         question_type: q.question_type,
@@ -277,18 +290,18 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
         options: q.question_type === 'short_text' ? [] : q.options.map(option => option.trim()),
       }))
       // The RPC refuses these too; catching them here keeps the typed draft
-      // and says what is wrong instead of surfacing a generic toast.
+      // and says what is wrong next to the questions instead of in a toast.
       const invalid = cleaned.some(q => (
         !q.prompt
         || (q.question_type !== 'short_text'
           && (q.options.length < 2 || q.options.length > 5 || q.options.some(option => !option)))
       ))
       if (invalid) {
-        addToast('Every question needs a prompt, and choice questions need 2 to 5 labelled options.', 'error')
-        setSubmitting(false)
+        setQuestionsError('Every question needs a prompt, and choice questions need 2 to 5 labelled options.')
         return
       }
 
+      setSubmitting(true)
       const pollThread = await createPoll({
         subject: trimmedSubject,
         description: content.trim() ? content.trim() : null,
@@ -309,6 +322,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
       return
     }
 
+    setSubmitting(true)
     const thread = await createThread({
       type,
       subject,
@@ -353,7 +367,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
             {isServerAdmin && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="new-message-type">Type</label>
-                <select id="new-message-type" value={type} onChange={e => setType(e.target.value as 'announcement' | 'dm' | 'poll')} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                <select id="new-message-type" value={type} onChange={e => { setType(e.target.value as 'announcement' | 'dm' | 'poll'); setSubjectError(null); setQuestionsError(null) }} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
                   <option value="announcement">Announcement</option>
                   <option value="poll">Poll</option>
                   <option value="dm">Direct Message</option>
@@ -374,7 +388,8 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                 )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="new-message-subject">Subject</label>
-                  <input id="new-message-subject" required maxLength={100} value={subject} onChange={e => setSubject(e.target.value)} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-gray-900 dark:text-white" />
+                  <input id="new-message-subject" maxLength={100} value={subject} onChange={e => { setSubject(e.target.value); setSubjectError(null) }} aria-invalid={subjectError ? true : undefined} aria-describedby={subjectError ? 'new-message-subject-error' : undefined} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-gray-900 dark:text-white" />
+                  {subjectError && <p id="new-message-subject-error" role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{subjectError}</p>}
                 </div>
               </>
             ) : type === 'poll' ? (
@@ -390,7 +405,8 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                 )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="new-message-subject">Subject</label>
-                  <input id="new-message-subject" required maxLength={100} value={subject} onChange={e => setSubject(e.target.value)} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-gray-900 dark:text-white" />
+                  <input id="new-message-subject" maxLength={100} value={subject} onChange={e => { setSubject(e.target.value); setSubjectError(null) }} aria-invalid={subjectError ? true : undefined} aria-describedby={subjectError ? 'new-message-subject-error' : undefined} className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-gray-900 dark:text-white" />
+                  {subjectError && <p id="new-message-subject-error" role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{subjectError}</p>}
                 </div>
               </>
             ) : (
@@ -429,6 +445,9 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
 
             {type === 'poll' && (
               <div className="space-y-3">
+                {questionsError && (
+                  <p id="poll-questions-error" role="alert" className="text-sm text-red-600 dark:text-red-400">{questionsError}</p>
+                )}
                 {questions.map((question, index) => (
                   <div key={question.key} className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -454,7 +473,7 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                         </button>
                         <button
                           type="button"
-                          onClick={() => setQuestions(prev => prev.filter(q => q.key !== question.key))}
+                          onClick={() => { setQuestionsError(null); setQuestions(prev => prev.filter(q => q.key !== question.key)) }}
                           disabled={questions.length === 1}
                           aria-label={`Remove question ${index + 1}`}
                           className="inline-flex min-h-11 items-center px-2 text-xs text-red-600 dark:text-red-400 disabled:opacity-40"
@@ -468,10 +487,11 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                       <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor={`poll-prompt-${question.key}`}>Prompt</label>
                       <input
                         id={`poll-prompt-${question.key}`}
-                        required
                         maxLength={300}
                         value={question.prompt}
                         onChange={e => updateQuestion(question.key, { prompt: e.target.value })}
+                        aria-invalid={questionsError ? true : undefined}
+                        aria-describedby={questionsError ? 'poll-questions-error' : undefined}
                         className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 text-sm text-gray-900 dark:text-white"
                       />
                     </div>
@@ -514,7 +534,6 @@ function NewThreadModal({ onClose, onCreated, isServerAdmin, createThread, creat
                             <label className="sr-only" htmlFor={`poll-option-${question.key}-${optionIndex}`}>Option {optionIndex + 1}</label>
                             <input
                               id={`poll-option-${question.key}-${optionIndex}`}
-                              required
                               maxLength={150}
                               value={option}
                               onChange={e => updateOption(question.key, optionIndex, e.target.value)}

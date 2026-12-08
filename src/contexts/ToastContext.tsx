@@ -66,6 +66,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
   }, [timers])
 
+  // E2E has no way to raise a full stack through the UI (five toasts, each for
+  // a different action), and the stack geometry is what #883 checks. Dev/test
+  // only — the production build never assigns this.
+  useEffect(() => {
+    if (!import.meta.env.DEV && import.meta.env.MODE !== 'test') return
+    const exposed = window as typeof window & { __toast?: (message: string, type?: ToastType) => void }
+    exposed.__toast = addToast
+    return () => { delete exposed.__toast }
+  }, [addToast])
+
   const contextValue = useMemo(() => ({ addToast, removeToast }), [addToast, removeToast])
 
   return (

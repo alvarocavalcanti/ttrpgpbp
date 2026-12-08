@@ -750,7 +750,7 @@ describe('AdminView', () => {
     ).toHaveLength(0)
   })
 
-  it('rejects saving a limit below 10', async () => {
+  it('rejects saving a limit below 10 with an inline error and no toast', async () => {
     const addToast = vi.fn()
     vi.mocked(useToast).mockReturnValue({ addToast, removeToast: vi.fn() } as any)
 
@@ -766,10 +766,34 @@ describe('AdminView', () => {
     fireEvent.change(input, { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => {
-      expect(addToast).toHaveBeenCalledWith('Maximum channels per user must be at least 10.', 'error')
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Maximum channels per user must be at least 10.')
+    expect(error).toHaveAttribute('id', 'max-channels-error')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'max-channels-error')
+    expect(input).toHaveValue(5)
+    expect(addToast).not.toHaveBeenCalled()
     expect(supabase.from).not.toHaveBeenCalled()
+  })
+
+  it('clears the channel-limit error once the admin edits the value', async () => {
+    render(
+      <MemoryRouter>
+        <AdminView />
+      </MemoryRouter>
+    )
+
+    await screen.findByText('Alice')
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
+    const input = await screen.findByLabelText('Maximum Channels per user')
+    fireEvent.change(input, { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Maximum channels per user must be at least 10.')
+
+    fireEvent.change(input, { target: { value: '12' } })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(input).not.toHaveAttribute('aria-invalid')
   })
 
   it('saves a valid limit via app_settings upsert', async () => {
@@ -1008,7 +1032,7 @@ describe('AdminView', () => {
     })
   })
 
-  it('rejects an out-of-range image size', async () => {
+  it('rejects an out-of-range image size with an inline error and no toast', async () => {
     const addToast = vi.fn()
     vi.mocked(useToast).mockReturnValue({ addToast, removeToast: vi.fn() } as any)
     const mockUpsert = vi.fn()
@@ -1024,16 +1048,21 @@ describe('AdminView', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     await screen.findByLabelText('Allow image uploads (channel avatars)')
-    fireEvent.change(screen.getByLabelText('Maximum image size (MB)'), { target: { value: '0' } })
+    const input = screen.getByLabelText('Maximum image size (MB)')
+    fireEvent.change(input, { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Image Settings' }))
 
-    await waitFor(() => {
-      expect(addToast).toHaveBeenCalledWith('Maximum image size must be between 1 and 50 MB.', 'error')
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Maximum image size must be between 1 and 50 MB.')
+    expect(error).toHaveAttribute('id', 'image-max-size-error')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'image-max-size-error')
+    expect(input).toHaveValue(0)
+    expect(addToast).not.toHaveBeenCalled()
     expect(mockUpsert).not.toHaveBeenCalled()
   })
 
-  it('rejects an out-of-range image retention', async () => {
+  it('rejects an out-of-range image retention with an inline error and no toast', async () => {
     const addToast = vi.fn()
     vi.mocked(useToast).mockReturnValue({ addToast, removeToast: vi.fn() } as any)
     const mockUpsert = vi.fn()
@@ -1049,12 +1078,17 @@ describe('AdminView', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
 
     await screen.findByLabelText('Allow image uploads (channel avatars)')
-    fireEvent.change(screen.getByLabelText('Auto-delete images older than (days)'), { target: { value: '400' } })
+    const input = screen.getByLabelText('Auto-delete images older than (days)')
+    fireEvent.change(input, { target: { value: '400' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Image Settings' }))
 
-    await waitFor(() => {
-      expect(addToast).toHaveBeenCalledWith('Image retention must be between 0 and 365 days.', 'error')
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Image retention must be between 0 and 365 days.')
+    expect(error).toHaveAttribute('id', 'image-retention-error')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'image-retention-error')
+    expect(input).toHaveValue(400)
+    expect(addToast).not.toHaveBeenCalled()
     expect(mockUpsert).not.toHaveBeenCalled()
   })
 

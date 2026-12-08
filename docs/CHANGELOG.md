@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file.
 
 - **Connection status moved into the header** — a small chip now shows when you are offline or when a reconnect has lasted more than a couple of seconds. Brief reconnects stay silent instead of interrupting with a floating card, and the offline status opens the saved-content explanation when you tap it.
 - **Error messages stay readable** — notices about something that failed now remain on screen long enough to read and sit clear of the message box, so they no longer cover the **Send** button. Confirmations still clear away quickly.
+- **Guidance about what to fix appears next to the field** — when something you typed needs correcting (an NPC name, a poll's subject or questions, a server limit), the explanation now shows directly under that field and stays put instead of arriving as a notice that disappears. A failed channel-settings save reports once, inside the dialog, with your edits intact.
 
 ## 2026-12-07
 

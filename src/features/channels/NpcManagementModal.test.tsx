@@ -180,9 +180,41 @@ describe('NpcManagementModal', () => {
     render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
     fireEvent.click(screen.getByText('Add'))
     expect(vi.mocked(useChannelNpcs).mock.results[0].value.createNpc).not.toHaveBeenCalled()
-    await waitFor(() => {
-      expect(screen.getByText('Enter a name for the NPC.')).toBeInTheDocument()
-    })
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Enter a name for the NPC.')
+    expect(error).toHaveAttribute('id', 'new-npc-name-error')
+    const input = screen.getByLabelText('New NPC name')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', 'new-npc-name-error')
+    // Inline, not a toast: a validation message must point at the field.
+    expect(screen.getByTestId('toast-container')).not.toHaveTextContent('Enter a name for the NPC.')
+  })
+
+  it('clears the empty NPC name error once the GM types a name', async () => {
+    render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+    fireEvent.click(screen.getByText('Add'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a name for the NPC.')
+
+    const input = screen.getByLabelText('New NPC name')
+    fireEvent.change(input, { target: { value: 'Orc' } })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('shows an empty rename error inline and keeps the editor open', async () => {
+    render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+    fireEvent.click(screen.getByLabelText('Rename Goblin King'))
+    const input = screen.getByLabelText('NPC name')
+    fireEvent.change(input, { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(vi.mocked(useChannelNpcs).mock.results[0].value.renameNpc).not.toHaveBeenCalled()
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('Enter a name for the NPC.')
+    expect(input).toHaveAttribute('aria-describedby', 'npc-rename-error')
+    expect(input).toHaveValue('   ')
+    expect(screen.getByTestId('toast-container')).not.toHaveTextContent('Enter a name for the NPC.')
   })
 
   it('repictures an NPC from the icon picker', async () => {
