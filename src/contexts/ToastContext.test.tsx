@@ -112,8 +112,8 @@ describe('ToastContext', () => {
     const container = screen.getByTestId('toast-container')
     expect(container).toHaveClass('top-20')
     expect(container).toHaveClass('right-4')
-    // 12rem total reserves the top offset plus the composer at the bottom.
-    expect(container).toHaveClass('max-h-[calc(100dvh-12rem)]')
+    // 16rem total reserves the top offset plus the composer at the bottom.
+    expect(container).toHaveClass('max-h-[calc(100dvh-16rem)]')
     expect(container).not.toHaveClass('bottom-4')
   })
 
@@ -149,6 +149,23 @@ describe('ToastContext', () => {
     expect(screen.queryByText('Success 1')).not.toBeInTheDocument()
     expect(screen.getByText('Success 2')).toBeInTheDocument()
     expect(screen.getByText('Success 6')).toBeInTheDocument()
+  })
+
+  it('exposes a test-only seam to raise toasts from E2E', () => {
+    const { unmount } = render(
+      <ToastProvider>
+        <TestComponent />
+      </ToastProvider>
+    )
+
+    const seam = (window as typeof window & { __toast?: (message: string, type?: 'success' | 'error' | 'info') => void }).__toast
+    expect(seam).toBeTypeOf('function')
+
+    act(() => { seam?.('From the seam', 'info') })
+    expect(screen.getByText('From the seam')).toBeInTheDocument()
+
+    unmount()
+    expect((window as typeof window & { __toast?: unknown }).__toast).toBeUndefined()
   })
 
   it('provides a referentially stable context value across toast state changes', () => {

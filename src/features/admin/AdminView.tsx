@@ -182,6 +182,11 @@ export function AdminView() {
   const [imageMaxSize, setImageMaxSize] = useState('5')
   const [imageRetention, setImageRetention] = useState('0')
   const [isSavingImages, setIsSavingImages] = useState(false)
+  // Bounds are validated at save and the message renders under its own field.
+  // A toast cannot point at the input the admin has to fix.
+  const [limitError, setLimitError] = useState<string | null>(null)
+  const [imageSizeError, setImageSizeError] = useState<string | null>(null)
+  const [retentionError, setRetentionError] = useState<string | null>(null)
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null)
   const [suspendReport, setSuspendReport] = useState<AdminAbuseReport | null>(null)
   const [viewedMessage, setViewedMessage] = useState<AdminMessageDetail | null>(null)
@@ -375,9 +380,10 @@ export function AdminView() {
   if (!isServerAdmin) return null
 
   const handleSaveLimit = async () => {
+    setLimitError(null)
     const value = Number(channelLimit)
     if (!Number.isInteger(value) || value < 10) {
-      addToast('Maximum channels per user must be at least 10.', 'error')
+      setLimitError('Maximum channels per user must be at least 10.')
       return
     }
     setIsSaving(true)
@@ -394,14 +400,16 @@ export function AdminView() {
   }
 
   const handleSaveImageSettings = async () => {
+    setImageSizeError(null)
+    setRetentionError(null)
     const mb = Number(imageMaxSize)
     if (!Number.isInteger(mb) || mb < 1 || mb > 50) {
-      addToast('Maximum image size must be between 1 and 50 MB.', 'error')
+      setImageSizeError('Maximum image size must be between 1 and 50 MB.')
       return
     }
     const retention = Number(imageRetention)
     if (!Number.isInteger(retention) || retention < 0 || retention > 365) {
-      addToast('Image retention must be between 0 and 365 days.', 'error')
+      setRetentionError('Image retention must be between 0 and 365 days.')
       return
     }
     setIsSavingImages(true)
@@ -1158,9 +1166,12 @@ export function AdminView() {
                 id="maxChannels"
                 min={10}
                 value={channelLimit}
-                onChange={(e) => setChannelLimit(e.target.value)}
+                onChange={(e) => { setChannelLimit(e.target.value); setLimitError(null) }}
+                aria-invalid={limitError ? true : undefined}
+                aria-describedby={limitError ? 'max-channels-error' : undefined}
                 className="bg-white dark:bg-surface-800 mt-1 block w-full rounded-md border-surface-300 dark:border-surface-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm px-3 py-2 border"
               />
+              {limitError && <p id="max-channels-error" role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{limitError}</p>}
               <p className="mt-2 text-xs text-surface-500 dark:text-surface-400">
                 Cannot be less than 10. Users already over the limit keep their existing channels.
               </p>
@@ -1200,9 +1211,12 @@ export function AdminView() {
                     min={1}
                     max={50}
                     value={imageMaxSize}
-                    onChange={(e) => setImageMaxSize(e.target.value)}
+                    onChange={(e) => { setImageMaxSize(e.target.value); setImageSizeError(null) }}
+                    aria-invalid={imageSizeError ? true : undefined}
+                    aria-describedby={imageSizeError ? 'image-max-size-error' : undefined}
                     className="bg-white dark:bg-surface-800 mt-1 block w-full rounded-md border-surface-300 dark:border-surface-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm px-3 py-2 border"
                   />
+                  {imageSizeError && <p id="image-max-size-error" role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{imageSizeError}</p>}
                   <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">Between 1 and 50 MB.</p>
                 </div>
                 <div className="mt-4">
@@ -1213,9 +1227,12 @@ export function AdminView() {
                     min={0}
                     max={365}
                     value={imageRetention}
-                    onChange={(e) => setImageRetention(e.target.value)}
+                    onChange={(e) => { setImageRetention(e.target.value); setRetentionError(null) }}
+                    aria-invalid={retentionError ? true : undefined}
+                    aria-describedby={retentionError ? 'image-retention-error' : undefined}
                     className="bg-white dark:bg-surface-800 mt-1 block w-full rounded-md border-surface-300 dark:border-surface-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm px-3 py-2 border"
                   />
+                  {retentionError && <p id="image-retention-error" role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{retentionError}</p>}
                   <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">0 keeps images forever. A daily cleanup function deletes older images.</p>
                 </div>
                 <div className="mt-4 flex justify-end">

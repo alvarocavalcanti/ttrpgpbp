@@ -380,8 +380,9 @@ export function ChannelSettings({ channel, gmOnlyResourcesUrl: gmOnlyResourcesUr
       refreshOnCloseRef.current = true
     } catch (err) {
       console.error('Error updating channel:', err)
+      // One surface: the dialog stays open and the inline alert reports the
+      // failure, so an identical toast would say it twice.
       setSaveError(toError(err).message)
-      addToast('Failed to update channel settings.', 'error')
     } finally {
       setIsSubmitting(false)
     }

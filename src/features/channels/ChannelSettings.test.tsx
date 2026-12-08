@@ -533,7 +533,7 @@ describe('ChannelSettings', () => {
     })
   })
 
-  it('shows an error toast when saving fails', async () => {
+  it('shows the save failure inline and not as a toast', async () => {
     const mockRpc = vi.fn().mockResolvedValue({ error: new Error('Update failed') })
     vi.mocked(supabase.rpc).mockImplementation(mockRpc)
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -542,9 +542,8 @@ describe('ChannelSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-    await waitFor(() => {
-      expect(mockAddToast).toHaveBeenCalledWith('Failed to update channel settings.', 'error')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Update failed')
+    expect(mockAddToast).not.toHaveBeenCalled()
   })
 
   it('reflects a saved password without waiting for the parent refresh', async () => {
@@ -1568,7 +1567,6 @@ describe('ChannelSettings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Update failed')
-      expect(mockAddToast).toHaveBeenCalledWith('Failed to update channel settings.', 'error')
       expect(screen.getByLabelText('Channel Name')).toHaveValue('Renamed')
       expect(screen.getByRole('tab', { name: /General/ })).toHaveTextContent('unsaved changes')
     })
