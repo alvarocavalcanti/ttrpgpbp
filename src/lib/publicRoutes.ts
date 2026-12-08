@@ -220,9 +220,9 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   },
   {
     path: ROUTES.playByPost,
-    title: 'Play-by-Post Tabletop RPGs — Role by Post',
+    title: 'Play by Post: Tabletop RPGs That Fit Your Week — Role by Post',
     description:
-      'What play-by-post (play by post) is, why asynchronous tabletop RPGs fit busy groups, and how Role by Post keeps the story moving from any phone or browser.',
+      'Play by post, explained: a written tabletop RPG that waits for you. Watch a real campaign, then start one free on any phone or browser.',
     waitSelector: 'h1',
     changeFrequency: 'monthly',
     priority: 0.9,

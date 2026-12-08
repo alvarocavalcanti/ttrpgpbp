@@ -56,7 +56,7 @@ describe('ContentPage', () => {
   it('sets the SEO title from the route registry', () => {
     mockAuth(null)
     renderAt('/play-by-post')
-    expect(document.title).toBe('Play-by-Post Tabletop RPGs — Role by Post')
+    expect(document.title).toBe('Play by Post: Tabletop RPGs That Fit Your Week — Role by Post')
   })
 
   it('renders a different document per route', () => {
@@ -73,7 +73,7 @@ describe('ContentPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Play-by-Post Tabletop RPGs' }),
     ).toBeInTheDocument()
-    expect(document.title).toBe('Play-by-Post Tabletop RPGs — Role by Post')
+    expect(document.title).toBe('Play by Post: Tabletop RPGs That Fit Your Week — Role by Post')
   })
 
   it('renders the AI disclaimer with its GitHub evidence links', () => {
@@ -155,6 +155,34 @@ describe('ContentPage', () => {
     })
   })
 
+  it('renders the play-by-post demo video with a poster and no eager download', () => {
+    mockAuth(null)
+    const { container } = renderAt('/play-by-post')
+
+    const video = container.querySelector('video')
+    expect(video).toHaveAttribute('poster', '/videos/play-by-post-demo-poster.jpg')
+    // Nothing is fetched until the visitor presses play.
+    expect(video).toHaveAttribute('preload', 'none')
+    expect(video).toHaveAttribute('controls')
+    expect(video).toHaveAttribute(
+      'aria-label',
+      'Play-by-Post demo: a game master and three players in one Role by Post campaign',
+    )
+    expect(video?.querySelector('source')).toHaveAttribute(
+      'src',
+      '/videos/play-by-post-demo.mp4',
+    )
+  })
+
+  it('places the demo video above the intro call to action', () => {
+    mockAuth(null)
+    const { container } = renderAt('/play-by-post')
+    const video = container.querySelector('video')
+    const firstCta = screen.getAllByRole('link', { name: 'Start now' })[0]
+    expect(video).toBeInTheDocument()
+    expect(video?.compareDocumentPosition(firstCta)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('reports each CTA placement separately', () => {
     // One render per placement: clicking a CTA navigates, so the page (and the
     // other buttons) unmount before a second click.
@@ -192,11 +220,12 @@ describe('ContentPage', () => {
     expect(screen.queryByText('Free to play')).not.toBeInTheDocument()
   })
 
-  it('still offers the bottom CTA on a doc without a shots marker', () => {
+  it('still offers the bottom CTA on a doc without a media marker', () => {
     mockAuth(null)
-    const { container } = renderAt('/play-by-post')
+    const { container } = renderAt('/vs/discord')
     expect(container.querySelectorAll('figure')).toHaveLength(0)
-    // bottom + sticky, no placeholder where the marker would sit.
+    expect(container.querySelector('video')).toBeNull()
+    // bottom + sticky, no placeholder where a marker would sit.
     expect(screen.getAllByRole('link', { name: 'Start now' })).toHaveLength(2)
   })
 

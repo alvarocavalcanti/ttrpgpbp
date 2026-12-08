@@ -17,12 +17,30 @@ export interface ContentShot {
   caption: string
 }
 
+export interface ContentVideo {
+  /** MP4 under public/videos/, copied to the site root without a build hash. */
+  src: string
+  poster: string
+  /** Accessible name for the player; the caption below it is descriptive prose. */
+  label: string
+  caption: string
+  /** Natural size, so the player reserves its box before the first frame. */
+  width: number
+  height: number
+  /** ISO date the video was published; Google requires it on a VideoObject. */
+  uploadDate: string
+  /** ISO 8601 duration (e.g. PT1M34S); Google recommends it. */
+  duration: string
+}
+
 export interface ContentRoute {
   path: string
   docSlug: string
   breadcrumbs: Breadcrumb[]
   /** Optional in-flow screenshots, rendered where the doc's `<!-- shots -->` marker sits. */
   shots?: ContentShot[]
+  /** Optional demo video, rendered where the doc's `<!-- video -->` marker sits. */
+  video?: ContentVideo
   /** Optional 1200x630 social card; defaults to the site-wide og-image.png. */
   ogImage?: string
 }
@@ -35,6 +53,17 @@ export const CONTENT_ROUTES: ContentRoute[] = [
     path: ROUTES.playByPost,
     docSlug: 'play-by-post',
     breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Play-by-Post' }],
+    video: {
+      src: '/videos/play-by-post-demo.mp4',
+      poster: '/videos/play-by-post-demo-poster.jpg',
+      label: 'Play-by-Post demo: a game master and three players in one Role by Post campaign',
+      caption:
+        'A real campaign, sped up: scene prose, an NPC speaking in character, a persuasion check, and the out-of-character room keeping the story clean.',
+      width: 1920,
+      height: 1080,
+      uploadDate: '2026-12-08',
+      duration: 'PT1M34S',
+    },
   },
   {
     path: ROUTES.howToDnd,
