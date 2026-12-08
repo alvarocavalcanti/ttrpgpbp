@@ -97,9 +97,12 @@ describe('ConnectionStatus', () => {
 
   it('announces offline once and keeps the same live node when the chip is swapped', () => {
     render(<ChipSwapHarness />)
-    act(() => window.dispatchEvent(new Event('offline')))
 
+    // ARIA22: the status container exists before the message arrives.
     const announcement = screen.getByRole('status')
+    expect(announcement).toBeEmptyDOMElement()
+
+    act(() => window.dispatchEvent(new Event('offline')))
     expect(announcement).toHaveTextContent("You're offline — showing saved content.")
 
     // Lobby -> channel -> lobby replaces the chip; the announcement must not
@@ -117,6 +120,8 @@ describe('ConnectionStatus', () => {
         <ConnectionStatus />
       </>
     )
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+
     act(() => window.dispatchEvent(new Event('offline')))
     expect(screen.getAllByRole('status')).toHaveLength(1)
 

@@ -4300,7 +4300,10 @@ describe('ChannelView offline reading (#825)', () => {
     act(() => window.dispatchEvent(new Event('offline')))
 
     expect(screen.getByTestId('channel-name-skeleton')).toBeInTheDocument()
-    expect(screen.getByTestId('connection-chip')).toHaveAttribute('data-state', 'offline')
+    const chip = screen.getByTestId('connection-chip')
+    expect(chip).toHaveAttribute('data-state', 'offline')
+    // The wrapper reserves the chip's height so the skeleton does not shift.
+    expect(chip.parentElement).toHaveClass('min-h-11')
   })
 })
 

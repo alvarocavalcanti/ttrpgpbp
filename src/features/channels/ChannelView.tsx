@@ -537,7 +537,7 @@ export function ChannelView() {
                 <div data-testid="channel-name-skeleton" className="h-6 w-40 rounded bg-surface-200 dark:bg-surface-700 animate-pulse" />
               )}
             </div>
-            <div className="flex items-center">
+            <div className="flex items-center min-h-11">
               <ConnectionStatus />
             </div>
           </div>

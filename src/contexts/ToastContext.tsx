@@ -72,11 +72,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={contextValue}>
       {children}
       
-      {/* Toast Container — top-right, below the app and channel headers, so a
-          toast never covers the message composer or its Send button. */}
+      {/* Toast Container — top-right, below the app and channel headers. The
+          height cap also reserves 7rem at the bottom so the stack never grows
+          over the channel composer or its Send button, even at 320px tall. */}
       <div
         data-testid="toast-container"
-        className="fixed top-20 right-4 z-50 flex max-h-[calc(100dvh-6rem)] flex-col gap-2 overflow-y-auto pointer-events-auto"
+        className="fixed top-20 right-4 z-50 flex max-h-[calc(100dvh-12rem)] flex-col gap-2 overflow-y-auto pointer-events-auto"
       >
         {toasts.map(toast => (
           <div
