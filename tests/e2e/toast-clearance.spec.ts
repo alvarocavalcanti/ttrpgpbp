@@ -71,26 +71,41 @@ test.describe('Toast stack clearance (#883)', () => {
       }
       const toastRect = container.getBoundingClientRect();
       const sendRect = send.getBoundingClientRect();
+      const composerRect = composer.getBoundingClientRect();
       // Where the composer would start if it fit the viewport: viewport minus
       // its own height, minus a small margin. Asserting against this — rather
       // than its live top — keeps the cap honest even while the column
       // overflows and pushes the composer below the fold (#885).
       const composerBox = (composer.parentElement ?? composer).getBoundingClientRect();
       const composerReservedTop = window.innerHeight - composerBox.height - 8;
-      // Probe the part of Send that is actually on screen: the point must still
-      // resolve to Send (or an icon inside it), which fails if the toast layer
-      // intercepts the tap.
-      const probeY = Math.min(sendRect.bottom, window.innerHeight) - 2;
-      const hit = probeY > sendRect.top
-        ? document.elementFromPoint(sendRect.left + sendRect.width / 2, probeY)
+
+      // Probe the lowest visible slice of the composer. Its top is fixed by the
+      // chrome above it, so unlike Send (which the overflow can push fully
+      // below the fold, #885) it is always on screen here: whatever the point
+      // resolves to must live inside the composer, which fails if the toast
+      // layer intercepts the tap.
+      const composerProbeY = Math.min(composerRect.bottom, window.innerHeight) - 2;
+      const composerHit = composerProbeY > composerRect.top
+        ? document.elementFromPoint(composerRect.left + composerRect.width / 2, composerProbeY)
         : null;
+
+      // Send's own hit test only when a usable slice of it is visible; after
+      // #885 it always is.
+      const sendVisibleHeight = Math.min(sendRect.bottom, window.innerHeight) - Math.max(sendRect.top, 0);
+      const sendProbeY = Math.min(sendRect.bottom, window.innerHeight) - 2;
+      const sendHit = sendVisibleHeight >= 8
+        ? document.elementFromPoint(sendRect.left + sendRect.width / 2, sendProbeY)
+        : null;
+
       return {
         viewportH: window.innerHeight,
         containerBottom: toastRect.bottom,
-        composerTop: composer.getBoundingClientRect().top,
+        composerTop: composerRect.top,
         composerReservedTop,
         sendTop: sendRect.top,
-        hitIsSend: Boolean(hit?.closest('[aria-label="Send"]')),
+        sendVisibleHeight,
+        hitInComposer: Boolean(composerHit?.closest('[data-testid="composer-shell"]')),
+        hitIsSend: sendVisibleHeight >= 8 ? Boolean(sendHit?.closest('[aria-label="Send"]')) : null,
       };
     });
 
@@ -98,7 +113,12 @@ test.describe('Toast stack clearance (#883)', () => {
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.composerReservedTop);
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.sendTop + 1);
     expect(metrics.containerBottom).toBeLessThanOrEqual(metrics.viewportH);
-    expect(metrics.hitIsSend).toBe(true);
+    // The stack must not intercept taps over the composer (always checked) or
+    // over Send when Send is on screen at all.
+    expect(metrics.hitInComposer, JSON.stringify(metrics)).toBe(true);
+    if (metrics.hitIsSend !== null) {
+      expect(metrics.hitIsSend, JSON.stringify(metrics)).toBe(true);
+    }
 
     // Typing under the stack still enables Send.
     await page.getByLabel('Message').fill('toast clearance check');

@@ -657,6 +657,10 @@ describe('NewThreadModal poll composer', () => {
     expect(error).toHaveTextContent('Every question needs a prompt, and choice questions need 2 to 5 labelled options.')
     expect(error).toHaveAttribute('id', 'poll-questions-error')
     expect(screen.getByLabelText('Prompt')).toHaveAttribute('aria-describedby', 'poll-questions-error')
+    // The message names options too, so a blank option must carry the same
+    // association; the prompt is not marked invalid when only a label is blank.
+    expect(screen.getByLabelText('Option 1')).toHaveAttribute('aria-describedby', 'poll-questions-error')
+    expect(screen.getByLabelText('Prompt')).not.toHaveAttribute('aria-invalid')
     expect(addToast).not.toHaveBeenCalled()
     expect(createPoll).not.toHaveBeenCalled()
   })
