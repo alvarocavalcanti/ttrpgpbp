@@ -83,11 +83,11 @@ The **Whispers** toggle in the channel header (next to Favorites) shows only the
 
 ## Connection status
 
-If your connection drops, a banner lets you know while keeping loaded chat available. RoleByPost catches up on new messages and channel changes when your connection returns or when you bring the app back to the foreground.
+If your connection drops, a small status chip appears in the header while keeping loaded chat available. Brief reconnects stay silent, so switching rooms or catching up never interrupts you. RoleByPost catches up on new messages and channel changes when your connection returns or when you bring the app back to the foreground.
 
 ### Reading offline
 
-After you open a channel once, this device keeps a copy of its room list and header, plus the recent messages of each room you open. That way you can keep reading your games without a connection. The banner's **Details** button explains what works offline, and a line above the timeline says **Showing saved messages** with the time of your saved copy.
+After you open a channel once, this device keeps a copy of its room list and header, plus the recent messages of each room you open. That way you can keep reading your games without a connection. Tap the offline status in the header to see what works offline, and a line above the timeline says **Showing saved messages** with the time of your saved copy.
 
 Rooms you have not opened on this device still show their names, but their messages load once you are back online.
 

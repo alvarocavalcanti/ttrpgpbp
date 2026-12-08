@@ -14,6 +14,7 @@ import { usePushNotifications } from '../notifications/usePushNotifications'
 import { notifyChannelRead, refreshAppBadge } from '../../lib/channelRead'
 import { supabase } from '../../lib/supabase'
 import { trackEvent } from '../../lib/analytics'
+import { clearRealtimeStatus, reportRealtimeStatus } from '../../lib/realtime'
 import { MemoryRouter, Route, Routes, useNavigate, useLocation, Link } from 'react-router-dom'
 import { ToastProvider } from '../../contexts/ToastContext'
 
@@ -4143,6 +4144,18 @@ describe('ChannelView offline reading (#825)', () => {
     is_archived: false, game_system: 'generic', status_text: null,
   }
 
+  const mockMessages = (overrides: Record<string, unknown> = {}) => {
+    vi.mocked(useMessages).mockReturnValue({
+      messages: [{ id: 'msg1', content: 'hello', type: 'regular', sender_id: 'user1' }],
+      reactions: {}, loading: false, error: null, hasMore: false, loadingOlder: false,
+      stale: false, cachedAt: null,
+      sendMessage: vi.fn(), editMessage: vi.fn(), deleteMessage: vi.fn(),
+      sendDiceRoll: vi.fn(), addReaction: vi.fn(), removeReaction: vi.fn(),
+      toggleReaction: vi.fn(), jumpToMessage: vi.fn().mockResolvedValue('found'),
+      ...overrides,
+    } as any)
+  }
+
   beforeEach(() => {
     vi.mocked(usePushNotifications).mockReturnValue({ preferences: { badge_enabled: true } } as any)
     vi.mocked(useSafetyCardEvents).mockReturnValue({
@@ -4164,6 +4177,11 @@ describe('ChannelView offline reading (#825)', () => {
     vi.mocked(useMarkMessageUnread).mockReturnValue({ markUnreadMessage: vi.fn().mockResolvedValue(null) } as any)
   })
 
+  afterEach(() => {
+    act(() => window.dispatchEvent(new Event('online')))
+    clearRealtimeStatus('channel-chip-test')
+  })
+
   it('shows one quiet line with the saved-copy time while stale', () => {
     const savedAt = new Date()
     savedAt.setHours(12, 4, 0, 0)
@@ -4180,7 +4198,7 @@ describe('ChannelView offline reading (#825)', () => {
 
     const notice = screen.getByTestId('saved-copy-notice')
     expect(notice).toHaveTextContent('Showing saved messages · Last updated 12:04')
-    // Details live in the global connection card, not here.
+    // Details live in the offline header chip, not here.
     expect(within(notice).queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -4234,6 +4252,58 @@ describe('ChannelView offline reading (#825)', () => {
 
     expect(screen.queryByTestId('message-skeletons')).not.toBeInTheDocument()
     expect(screen.getByText('Saved Channel')).toBeInTheDocument()
+  })
+
+  it('shows the offline chip in the channel header, not the floating host', () => {
+    mockMessages()
+    renderChannel()
+
+    act(() => window.dispatchEvent(new Event('offline')))
+
+    const chip = screen.getByTestId('connection-chip')
+    expect(chip).toHaveAttribute('data-state', 'offline')
+    expect(chip.closest('[data-testid="app-banner-host"]')).toBeNull()
+    // Same tool row as the sidebar toggle: the chip is in the channel header.
+    const tools = screen.getByRole('button', { name: 'Toggle sidebar menu' }).parentElement
+    expect(tools).toContainElement(chip)
+  })
+
+  it('opens the saved-content explanation from the channel header chip', () => {
+    mockMessages()
+    renderChannel()
+    act(() => window.dispatchEvent(new Event('offline')))
+
+    fireEvent.click(screen.getByRole('button', { name: /you're offline/i }))
+
+    expect(screen.getByTestId('connection-details')).toHaveTextContent(/New messages, edits, and reactions sync/)
+    expect(screen.getByTestId('connection-details')).toHaveTextContent(/Sending needs a connection/)
+  })
+
+  it('keeps a brief channel resubscribe out of the header', () => {
+    mockMessages()
+    renderChannel()
+
+    act(() => reportRealtimeStatus('channel-chip-test', 'CHANNEL_ERROR'))
+
+    expect(screen.queryByTestId('connection-chip')).not.toBeInTheDocument()
+    act(() => reportRealtimeStatus('channel-chip-test', 'SUBSCRIBED'))
+  })
+
+  it('shows the chip on the loading skeleton header before AppNav exists', () => {
+    vi.mocked(useChannel).mockReturnValue({
+      channel: null, members: [], loading: true, error: null, isGM: false,
+      myMemberInfo: undefined, refetch: vi.fn(),
+    } as any)
+    mockMessages()
+    renderChannel()
+
+    act(() => window.dispatchEvent(new Event('offline')))
+
+    expect(screen.getByTestId('channel-name-skeleton')).toBeInTheDocument()
+    const chip = screen.getByTestId('connection-chip')
+    expect(chip).toHaveAttribute('data-state', 'offline')
+    // The wrapper reserves the chip's height so the skeleton does not shift.
+    expect(chip.parentElement).toHaveClass('min-h-11')
   })
 })
 

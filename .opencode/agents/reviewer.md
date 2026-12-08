@@ -77,6 +77,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - Content is not cleared while revalidating; a failed refresh keeps the previous data — together with its error and Retry, never silently stale.
 - An error field shared by two failure kinds (device sync vs preference save) is cleared only by the action that fixes it; an unrelated successful action must not hide it.
 - A `tabpanel` whose content may have no focusable element needs `tabIndex={0}`, or its empty-state message is unreachable by keyboard.
+- A live region that mounts together with its first message may never be announced: keep the empty `role="status"` container mounted and change its text, especially when routing swaps the component that owns it (ARIA22).
 - A roving-tabindex handler computes the next tab from the focused element, not the selected one: a derived default (an empty-list fallback, a URL mirror) can move the selection while focus stays on the tab the user is on.
 
 ## 6. Claims match behavior
@@ -90,7 +91,8 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - No user data or query text in `console.*` that reaches Sentry breadcrumbs.
 - `sessionStorage`/`localStorage` failures are best-effort and never block auth.
 - 320px layout: no wrap-induced shift; reserve height for the loading→loaded dimension change.
-- Growing a fixed or sticky container's children (toast stack, banner, sheet header) can push the oldest item off a short viewport — 320px tall in landscape is the real floor. Check the container caps, scrolls, or drops items, not just the child's new size.
+- Growing a fixed or sticky container's children (toast stack, banner, sheet header) can push the oldest item off a short viewport — 320px tall in landscape is the real floor. Check the container caps, scrolls, or drops items, not just the child's new size, and cap it against the composer/Send it can cover, not only against the viewport bottom.
+- A chip or indicator that appears asynchronously needs its height reserved in every header variant, including loading skeletons, or the page shifts by its size when the state changes.
 - A parser that hands malformed input back to its caller must return parse success with it: a weaker check on the raw value (e.g. `startsWith('/')`) accepts what the parser rejected.
 - URL mirror effects must not rewrite a consumed deep-link param or stale state back into history.
 - An agent or config file that claims read-only denies the write-capable actions (edit, shell, subagent) at the permission level, not just in its description; a shell allow-list stays read-only.

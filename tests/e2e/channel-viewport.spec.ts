@@ -94,12 +94,14 @@ test.describe('Channel viewport scroll lock (#620)', () => {
     expect(afterDrag.docScrollTop).toBe(0);
     expect(Math.abs(afterDrag.headerTop! - before.headerTop!)).toBeLessThan(2);
 
-    // Offline: the connection banner must float in the host without pushing
-    // the channel or opening document scroll room, and drags still do nothing.
+    // Offline: the header chip is the persistent signal (issue #882), and it
+    // must not push the channel or open document scroll room; drags still do
+    // nothing.
     await context.setOffline(true);
-    const banner = page.getByTestId('realtime-banner');
-    await expect(banner).toBeVisible();
-    await expect(banner.evaluate((el) => !!el.closest('[data-testid="app-banner-host"]'))).resolves.toBe(true);
+    const chip = page.getByTestId('connection-chip');
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute('data-state', 'offline');
+    await expect(chip.evaluate((el) => !!el.closest('[data-testid="app-banner-host"]'))).resolves.toBe(false);
 
     const offline = await snapshot(page);
     expect(offline.docScrollH).toBeLessThanOrEqual(offline.docClientH + 1);

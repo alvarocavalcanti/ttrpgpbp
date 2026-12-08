@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-08
+
+### Changed
+
+- **Connection status moved into the header** — a small chip now shows when you are offline or when a reconnect has lasted more than a couple of seconds. Brief reconnects stay silent instead of interrupting with a floating card, and the offline status opens the saved-content explanation when you tap it.
+- **Error messages stay readable** — notices about something that failed now remain on screen long enough to read and sit clear of the message box, so they no longer cover the **Send** button. Confirmations still clear away quickly.
+
 ## 2026-12-07
 
 ### Changed
