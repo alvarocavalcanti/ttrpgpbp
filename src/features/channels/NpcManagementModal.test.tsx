@@ -229,6 +229,25 @@ describe('NpcManagementModal', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a name for the NPC.')
   })
 
+  it('shows add and rename errors at the same time, each on its own field', () => {
+    render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
+
+    fireEvent.click(screen.getByLabelText('Rename Goblin King'))
+    fireEvent.change(screen.getByLabelText('NPC name'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByText('Add'))
+
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts).toHaveLength(2)
+    expect(screen.getByText('Enter a name for the NPC.', { selector: '#npc-rename-error' })).toBeInTheDocument()
+    expect(screen.getByText('Enter a name for the NPC.', { selector: '#new-npc-name-error' })).toBeInTheDocument()
+
+    expect(screen.getByLabelText('NPC name')).toHaveAttribute('aria-describedby', 'npc-rename-error')
+    expect(screen.getByLabelText('NPC name')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('New NPC name')).toHaveAttribute('aria-describedby', 'new-npc-name-error')
+    expect(screen.getByLabelText('New NPC name')).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('repictures an NPC from the icon picker', async () => {
     render(<ToastProvider><NpcManagementModal channelId="c1" onClose={onClose} onUpdate={onUpdate} /></ToastProvider>)
     fireEvent.click(screen.getByLabelText('Choose portrait for Goblin King'))
