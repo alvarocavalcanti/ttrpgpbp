@@ -131,9 +131,11 @@ describe('Menu popup/dropdown parity', () => {
     const dropdownLabels = labels(dropdown.container)
 
     dropdown.unmount()
-    const popup = render(<Menu label="Whisper" value="" options={options} onSelect={vi.fn()} popup />)
+    render(<Menu label="Whisper" value="" options={options} onSelect={vi.fn()} popup />)
     fireEvent.click(screen.getByRole('button', { name: /Whisper/ }))
-    expect(labels(popup.container)).toEqual(dropdownLabels)
+    // The popup is a portaled BottomSheet, so it is not inside the render
+    // container; scope to its dialog instead.
+    expect(labels(screen.getByRole('dialog', { name: 'Whisper' }))).toEqual(dropdownLabels)
   })
 
   it('supports keyboard selection in both variants', () => {

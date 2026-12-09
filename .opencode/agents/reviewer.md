@@ -92,6 +92,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - `sessionStorage`/`localStorage` failures are best-effort and never block auth.
 - 320px layout: no wrap-induced shift; reserve height for the loading→loaded dimension change.
 - Growing a fixed or sticky container's children (toast stack, banner, sheet header) can push the oldest item off a short viewport — 320px tall in landscape is the real floor. Check the container caps, scrolls, or drops items, not just the child's new size, and cap it against the composer/Send it can cover, not only against the viewport bottom.
+- `position: sticky`/`fixed` with a z-index creates a stacking context: fixed dialogs rendered inside it paint in that context's order and can drop below sibling overlays, and a `display:none` wrapper hides an open dialog while its focus trap stays live. Portal modals to `document.body` and hide only the trigger, never the dialog's ancestor.
 - A chip or indicator that appears asynchronously needs its height reserved in every header variant, including loading skeletons, or the page shifts by its size when the state changes.
 - A parser that hands malformed input back to its caller must return parse success with it: a weaker check on the raw value (e.g. `startsWith('/')`) accepts what the parser rejected.
 - URL mirror effects must not rewrite a consumed deep-link param or stale state back into history.

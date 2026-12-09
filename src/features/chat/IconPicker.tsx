@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { CURATED_NPC_ICONS, npcIconUrl } from './npcIcons'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useEscapeToClose } from '../../hooks/useEscapeToClose'
@@ -222,7 +223,9 @@ export function IconPicker({ onPick, onClose }: IconPickerProps) {
     }
   }, [debouncedQuery])
 
-  return (
+  // Portaled: opened from inside the sticky composer, the picker must escape
+  // that stacking context rather than rely on a z-index it cannot win.
+  return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title">
       <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div aria-hidden="true" className="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-80 transition-opacity" onClick={onClose}></div>
@@ -271,6 +274,7 @@ export function IconPicker({ onPick, onClose }: IconPickerProps) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
