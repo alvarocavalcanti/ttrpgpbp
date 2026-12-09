@@ -608,8 +608,8 @@ export function ChannelView() {
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-white dark:bg-surface-800">
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-surface-50 dark:bg-surface-900 border-r border-surface-200 dark:border-surface-700">
-        <div className="px-4 sm:px-6 py-4 bg-white dark:bg-surface-800 border-b border-surface-200 dark:border-surface-700 flex items-center justify-between shadow-sm z-10">
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto bg-surface-50 dark:bg-surface-900 border-r border-surface-200 dark:border-surface-700">
+        <div className="px-4 sm:px-6 py-4 short:py-1 bg-white dark:bg-surface-800 border-b border-surface-200 dark:border-surface-700 flex items-center justify-between shadow-sm z-10">
           <div className="flex items-center space-x-3 min-w-0">
             <Link to="/" replace className="text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" aria-label="Back to Lobby">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -823,7 +823,9 @@ export function ChannelView() {
           </div>
         )}
 
-        <div className="relative flex flex-col flex-1 min-h-0">
+        {/* #885: overflow-y-auto above is a safety valve — when chrome plus a
+            tall draft exceed a short viewport, scrolling still reaches Send. */}
+        <div data-testid="messages-region" className="relative flex flex-col flex-1 min-h-0">
           {/* Favorites view (#672): the favorites fetch runs alongside the
               timeline fetch, and the user can toggle before it lands — show
               skeletons instead of a lying empty state. In Favorites mode the
@@ -894,20 +896,25 @@ export function ChannelView() {
         </div>
         
         {!channel.is_archived && (
-          <MessageComposer 
-            ref={composerRef}
-            channelId={channel.id}
-            subChannelId={subId ?? null}
-            roomName={subId ? activeRoomName : channel.name}
-            capabilities={activeCapabilities}
-            isGM={isGM} 
-            members={whisperableMembers} 
-            npcs={npcs}
-            onSendMessage={sendMessage} 
-            replyTo={replyTo}
-            onCancelReply={() => setReplyTo(null)}
-            onXCard={() => triggerXCard()}
-          />
+          // #885: the column scrolls on short viewports, and the message list
+          // calls scrollIntoView (unread divider, jumps). Pinning the composer
+          // keeps Send on screen when that scrolls the column.
+          <div className="sticky bottom-0 z-10">
+            <MessageComposer 
+              ref={composerRef}
+              channelId={channel.id}
+              subChannelId={subId ?? null}
+              roomName={subId ? activeRoomName : channel.name}
+              capabilities={activeCapabilities}
+              isGM={isGM} 
+              members={whisperableMembers} 
+              npcs={npcs}
+              onSendMessage={sendMessage} 
+              replyTo={replyTo}
+              onCancelReply={() => setReplyTo(null)}
+              onXCard={() => triggerXCard()}
+            />
+          </div>
         )}
       </div>
 

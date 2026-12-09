@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-09
+
+### Changed
+
+- **The message box stays on screen in a short window** — on a phone held sideways or a browser window shrunk short, the message box and **Send** now stay fully visible, and an ordinary draft leaves room for messages above. To make that room, the status bar folds away its active-player line and the formatting buttons step aside; typing Markdown still works, and active players are still marked in the member list.
+
 ## 2026-12-08
 
 ### Added

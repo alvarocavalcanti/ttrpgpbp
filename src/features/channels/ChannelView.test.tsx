@@ -3418,24 +3418,7 @@ describe('ChannelView viewport scroll lock (#620)', () => {
       dismissAlert: vi.fn(),
       triggerXCard: vi.fn()
     } as any)
-  })
-
-  const renderView = () => render(
-    <ToastProvider>
-      <MemoryRouter initialEntries={['/channel/c1']}>
-        <Routes>
-          <Route path="/channel/:id" element={<ChannelView />} />
-        </Routes>
-      </MemoryRouter>
-    </ToastProvider>
-  )
-
-  it('anchors the loaded shell to the viewport instead of a computed 100dvh height', () => {
-    // Regression test for #620: the shell sized itself with h-[100dvh] inside
-    // the document-level app shell, so a drag starting on the header (the
-    // channel name) scrolled the whole channel window. It must now be glued
-    // to the viewport (fixed inset-0) with no position: relative override.
-    // Asserted literally so a re-introduced height class fails.
+    // A loaded channel; the loading-skeleton tests override these below.
     vi.mocked(useChannel).mockReturnValue({
       channel: { id: 'c1', name: 'Test Channel' },
       members: [{ user_id: 'user1', is_active_player: true, character_name: 'Hero' }],
@@ -3462,7 +3445,24 @@ describe('ChannelView viewport scroll lock (#620)', () => {
       toggleReaction: vi.fn().mockResolvedValue(undefined),
       jumpToMessage: vi.fn().mockResolvedValue('found')
     } as any)
+  })
 
+  const renderView = () => render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/channel/c1']}>
+        <Routes>
+          <Route path="/channel/:id" element={<ChannelView />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
+  )
+
+  it('anchors the loaded shell to the viewport instead of a computed 100dvh height', () => {
+    // Regression test for #620: the shell sized itself with h-[100dvh] inside
+    // the document-level app shell, so a drag starting on the header (the
+    // channel name) scrolled the whole channel window. It must now be glued
+    // to the viewport (fixed inset-0) with no position: relative override.
+    // Asserted literally so a re-introduced height class fails.
     const { container } = renderView()
     const root = container.firstElementChild as HTMLElement
     expect(root).toHaveClass('fixed', 'inset-0')
@@ -3503,6 +3503,23 @@ describe('ChannelView viewport scroll lock (#620)', () => {
     expect(root).toHaveClass('fixed', 'inset-0')
     expect(root.className).not.toMatch(/h-\[100dvh\]/)
     expect(root.className).not.toMatch(/\brelative\b/)
+  })
+
+  it('compacts the chrome and scrolls the column on a short viewport (#885)', () => {
+    // A short window (landscape phone, split screen) must keep Send reachable:
+    // the column scrolls as a safety valve, the header gives up padding, and
+    // the message region is addressable so the browser test can measure it.
+    const { container } = renderView()
+    const root = container.firstElementChild as HTMLElement
+    const column = root.firstElementChild as HTMLElement
+    // Literal classes (DAMP): dropping either regresses the fix.
+    expect(column).toHaveClass('overflow-y-auto')
+    expect(column.firstElementChild).toHaveClass('short:py-1')
+    expect(container.querySelector('[data-testid="messages-region"]')).toBeInTheDocument()
+    // The composer is pinned so an ancestor scroll (scrollIntoView on the
+    // unread divider or a jump) cannot push Send below the fold.
+    const composer = container.querySelector('[data-testid="composer-dropzone"]') as HTMLElement
+    expect(composer.parentElement!.parentElement).toHaveClass('sticky', 'bottom-0')
   })
 })
 

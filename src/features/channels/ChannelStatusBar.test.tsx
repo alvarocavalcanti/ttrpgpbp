@@ -237,6 +237,28 @@ describe('ChannelStatusBar', () => {
       expect(screen.getByText('Failed to save status.')).toBeInTheDocument()
     })
   })
+
+  it('compacts for short viewports (#885)', () => {
+    const { container } = render(
+      <ChannelStatusBar
+        channelId="c1"
+        statusText="Initiative: Thor 18"
+        activePlayers={[{ character_name: 'Thor', user_id: 'u1' }]}
+        isGM={true}
+        onUpdate={vi.fn()}
+      />
+    )
+
+    const outer = container.firstElementChild as HTMLElement
+    // Literal classes (DAMP): the short-height layout must not silently revert.
+    expect(screen.getByText('Active:').parentElement).toHaveClass('short:hidden')
+    expect(outer.lastElementChild).toHaveClass('short:py-0.5')
+
+    // The editor's textarea is capped so the whole editor fits a short
+    // viewport (Save/Cancel themselves are asserted by the touch-target test).
+    fireEvent.click(screen.getByText('Edit'))
+    expect(screen.getByDisplayValue('Initiative: Thor 18')).toHaveClass('short:h-16')
+  })
 })
 
 it('uses a brighter amber focus ring in dark mode while editing', () => {
