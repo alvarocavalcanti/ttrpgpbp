@@ -153,6 +153,18 @@ describe('IconPicker', () => {
     expect(screen.getByRole('dialog', { name: 'Choose NPC Portrait' })).toBeInTheDocument()
   })
 
+  it('portals out of its parent so a stacking context cannot trap it (#888)', () => {
+    stubIconifyFetch()
+    const { container } = render(
+      <div data-testid="stacking-host">
+        <IconPicker onPick={vi.fn()} onClose={vi.fn()} />
+      </div>,
+    )
+
+    expect(screen.getByRole('dialog', { name: 'Choose NPC Portrait' })).toBeInTheDocument()
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+  })
+
   // The API returns collection-namespaced names ("game-icons:dragon-breath");
   // npcIconUrl expects the bare id. Uses an id absent from the curated grid so
   // the assertion cannot accidentally match the pre-search placeholder grid.

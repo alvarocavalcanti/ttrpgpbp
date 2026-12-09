@@ -895,7 +895,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-2 sm:p-4">
+    <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-2 sm:p-4 short:p-1">
       <form
         onSubmit={handleSubmit}
         data-testid="composer-dropzone"
@@ -1110,7 +1110,11 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
               data-testid="composer-shell"
               className={`flex flex-col rounded-2xl border border-gray-300 dark:border-gray-600 shadow-sm transition-colors focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 ${isScene || isNpc ? 'bg-parchment dark:bg-parchment-dark' : whisperTo ? 'bg-purple-50 dark:bg-purple-950' : 'bg-white dark:bg-gray-800'}`}
             >
-              <MarkdownToolbar onApply={applyFormat} />
+              {/* #885: on a short viewport the toolbar yields its height to the
+                  message list; Markdown syntax still works when typed. */}
+              <div className="short:hidden">
+                <MarkdownToolbar onApply={applyFormat} />
+              </div>
               <textarea
                 ref={textareaRef}
                 value={content}

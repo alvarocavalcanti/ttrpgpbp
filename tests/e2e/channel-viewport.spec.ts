@@ -153,4 +153,104 @@ test.describe('Channel viewport scroll lock (#620)', () => {
     // The released responses then land and the channel loads normally.
     await expect(page.getByRole('heading', { name })).toBeVisible();
   });
+
+  test('composer and Send stay on screen at 393x320 (#885)', async ({ page }) => {
+    await openChannel(page);
+    await page.waitForTimeout(1500);
+
+    await page.setViewportSize({ width: 393, height: 320 });
+    await expect(page.getByLabel('Message')).toBeVisible();
+    // Wait for the dice FAB's resize re-anchor: until it lands, its old box
+    // still inflates the column's scrollHeight. Polled rather than a fixed
+    // wait, and still fails if the compact stack genuinely does not fit.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const shell = document.querySelector('main > div') as HTMLElement;
+          const column = shell.firstElementChild as HTMLElement;
+          return column.scrollHeight - column.clientHeight;
+        }),
+      )
+      .toBeLessThanOrEqual(1);
+
+    const metrics = await page.evaluate(() => {
+      const send = document.querySelector('[aria-label="Send"]') as HTMLElement;
+      const region = document.querySelector('[data-testid="messages-region"]') as HTMLElement;
+      const rect = send.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = Math.min(rect.bottom, window.innerHeight) - 2;
+      const hit = document.elementFromPoint(cx, cy)?.closest('[aria-label="Send"]');
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        height: rect.height,
+        innerHeight: window.innerHeight,
+        hit: !!hit,
+        regionHeight: region.getBoundingClientRect().height,
+      };
+    });
+
+    // Compact mode engaged: the toolbar is rendered but display:none proves
+    // the `short:` screen actually fired in the browser.
+    await expect(page.getByRole('toolbar', { name: 'Text formatting' })).toBeHidden();
+
+    // Fully inside the viewport and tappable where it is rendered.
+    expect(metrics.top).toBeGreaterThanOrEqual(0);
+    expect(metrics.bottom).toBeLessThanOrEqual(metrics.innerHeight + 0.5);
+    expect(metrics.height).toBeGreaterThanOrEqual(40);
+    expect(metrics.hit).toBe(true);
+    // The list keeps real height instead of collapsing to zero.
+    expect(metrics.regionHeight).toBeGreaterThan(0);
+
+    // Compact mode must not leak into a normal-height viewport.
+    await page.setViewportSize({ width: 393, height: 851 });
+    await expect(page.getByRole('toolbar', { name: 'Text formatting' })).toBeVisible();
+
+    // Wide but short (desktop window): `short:` must beat `sm:p-4`, or the
+    // compact layout silently does nothing at width >= 640.
+    await page.setViewportSize({ width: 1024, height: 400 });
+    await expect(page.getByRole('toolbar', { name: 'Text formatting' })).toBeHidden();
+    const padding = await page.getByTestId('composer-dropzone').evaluate((el) =>
+      getComputedStyle(el.parentElement!).paddingTop,
+    );
+    expect(parseFloat(padding)).toBeLessThan(8);
+  });
+
+  test('a long draft at a short viewport is still sendable (#885)', async ({ page }) => {
+    await openChannel(page);
+    await page.waitForTimeout(1500);
+
+    await page.setViewportSize({ width: 393, height: 320 });
+    const message = page.getByLabel('Message');
+    await message.fill('line\n'.repeat(8));
+
+    // A tall draft may make the column scrollable. The composer is pinned
+    // (sticky bottom-0), so even when an ancestor scroll moves the column —
+    // as scrollIntoView on the unread divider or a jump does — Send stays
+    // reachable. Either the stack still fits or the pinned composer covers it.
+    const reachable = await page.evaluate(() => {
+      const shell = document.querySelector('main > div') as HTMLElement;
+      const column = shell.firstElementChild as HTMLElement;
+      column.scrollTop = 0;
+
+      const send = document.querySelector('[aria-label="Send"]') as HTMLElement;
+      const rect = send.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        Math.min(rect.bottom, window.innerHeight) - 2,
+      )?.closest('[aria-label="Send"]');
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        height: rect.height,
+        innerHeight: window.innerHeight,
+        hit: !!hit,
+      };
+    });
+
+    expect(reachable.top).toBeGreaterThanOrEqual(0);
+    expect(reachable.bottom).toBeLessThanOrEqual(reachable.innerHeight + 0.5);
+    expect(reachable.height).toBeGreaterThanOrEqual(40);
+    expect(reachable.hit).toBe(true);
+  });
 });

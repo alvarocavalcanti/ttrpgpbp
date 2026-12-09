@@ -38,6 +38,18 @@ describe('BottomSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('portals out of its parent so a stacking context cannot trap it (#888)', () => {
+    // Opened from the sticky composer, a sheet rendered in place would sit in
+    // that context's paint order. It must land on document.body instead.
+    const { container } = render(
+      <div data-testid="stacking-host">
+        <BottomSheet title="Options" onClose={vi.fn()}>content</BottomSheet>
+      </div>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Options' })).toBeInTheDocument()
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+  })
+
   it('traps focus inside the sheet', () => {
     render(
       <BottomSheet title="Options" onClose={vi.fn()}>

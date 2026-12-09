@@ -58,7 +58,7 @@ export function ChannelStatusBar({ channelId, subChannelId = null, statusText, a
   return (
     <div className="bg-amber-50 dark:bg-amber-950 border-b border-amber-200 dark:border-amber-800">
       {activePlayers.length > 0 && !isEditing && (
-        <div className="px-4 py-1.5 sm:px-6 border-b border-amber-200 dark:border-amber-800 flex items-center space-x-2 flex-wrap">
+        <div className="px-4 py-1.5 sm:px-6 short:hidden border-b border-amber-200 dark:border-amber-800 flex items-center space-x-2 flex-wrap">
           <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Active:</span>
           <span className="text-sm font-medium text-amber-900 dark:text-amber-200">
             {activePlayers.map((p, i) => (
@@ -74,7 +74,7 @@ export function ChannelStatusBar({ channelId, subChannelId = null, statusText, a
         </div>
       )}
 
-      <div className="px-4 py-2 sm:px-6 flex justify-between items-start">
+      <div className="px-4 py-2 sm:px-6 short:py-0.5 flex justify-between items-start">
         <div className="flex-1 min-w-0 mr-4">
           {isEditing ? (
             <div className="space-y-2 mt-2">
@@ -83,7 +83,7 @@ export function ChannelStatusBar({ channelId, subChannelId = null, statusText, a
                 onChange={(e) => setEditContent(e.target.value)}
                 maxLength={MAX_STATUS_LENGTH}
                 placeholder="Write status, initiative order, or timers here... (Markdown supported)"
-                className="w-full text-surface-900 dark:text-surface-100 border-amber-300 dark:border-amber-700 rounded-md shadow-sm focus:ring-amber-500 dark:focus:ring-amber-400 focus:border-amber-500 dark:focus:border-amber-400 sm:text-sm bg-white dark:bg-surface-800 p-2"
+                className="w-full short:h-16 text-surface-900 dark:text-surface-100 border-amber-300 dark:border-amber-700 rounded-md shadow-sm focus:ring-amber-500 dark:focus:ring-amber-400 focus:border-amber-500 dark:focus:border-amber-400 sm:text-sm bg-white dark:bg-surface-800 p-2"
                 rows={4}
               />
               {error && <div className="text-red-600 dark:text-red-400 text-xs mt-1">{error}</div>}

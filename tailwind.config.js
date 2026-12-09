@@ -12,6 +12,13 @@ export default {
   ],
   theme: {
     extend: {
+      // Height-only breakpoint (#885): a wide-but-short window (landscape
+      // phone, split screen) squeezes the channel column vertically, so the
+      // compact layout must key on height, not width. Sorts after the default
+      // width screens, so `short:` wins on the same property.
+      screens: {
+        short: { raw: '(max-height: 480px)' },
+      },
       keyframes: {
         'slide-in-right': {
           from: { transform: 'translateX(100%)' },

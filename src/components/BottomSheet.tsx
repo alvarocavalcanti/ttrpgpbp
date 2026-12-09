@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
@@ -15,7 +16,10 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
   useEscapeToClose(onClose)
   useFocusTrap(dialogRef)
 
-  return (
+  // Portaled: a sheet opened from inside the sticky composer must not be
+  // trapped in that stacking context, where sibling overlays (dice panel,
+  // mobile sidebar) could paint over it.
+  return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <div
         className="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-80 transition-opacity"
@@ -38,6 +42,7 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
         </div>
         <div className="overflow-y-auto p-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

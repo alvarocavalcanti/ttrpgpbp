@@ -77,8 +77,9 @@ describe('PublicChannelDetailSheet', () => {
   it('renders a spinner while the listing loads', () => {
     mockApply({ loading: true, detail: null })
 
-    const { container } = renderSheet()
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument()
+    renderSheet()
+    // The sheet is a portaled BottomSheet, so it is not in the render container.
+    expect(screen.getByRole('dialog', { name: 'Game listing' }).querySelector('.animate-spin')).toBeInTheDocument()
   })
 
   it('renders an error state with a Retry that refetches', () => {
@@ -429,15 +430,16 @@ describe('PublicChannelDetailSheet', () => {
 
     function renderWithClose() {
       const onClose = vi.fn()
-      const utils = render(
+      render(
         <MemoryRouter>
           <PublicChannelDetailSheet channelId="c1" gameSystem="shadowdark" onClose={onClose} />
         </MemoryRouter>,
       )
       // The sheet's own backdrop is the direct aria-hidden child of the dialog
-      // root; scoping to it avoids matching a ConfirmDialog's backdrop.
+      // root; scoping to it avoids matching a ConfirmDialog's backdrop. The
+      // sheet is portaled to document.body, so find it by its dialog name.
       const backdrop = () =>
-        utils.container.querySelector('[role="dialog"] > [aria-hidden="true"]') as HTMLElement
+        screen.getByRole('dialog', { name: 'Listed Game' }).querySelector('[aria-hidden="true"]') as HTMLElement
       return { onClose, backdrop }
     }
 

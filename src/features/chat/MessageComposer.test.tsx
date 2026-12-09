@@ -1511,6 +1511,21 @@ describe('MessageComposer', () => {
     expect(screen.getByRole('toolbar', { name: 'Text formatting' })).toBeInTheDocument()
   })
 
+  it('yields height to the message list on a short viewport (#885)', () => {
+    render(<MessageComposer isGM={false} members={members} onSendMessage={vi.fn()} />)
+
+    // Literal classes (DAMP): the compact padding and the toolbar's wrapper
+    // are the height budget that keeps Send on screen at 320px.
+    const wrapper = screen.getByTestId('composer-dropzone').parentElement as HTMLElement
+    expect(wrapper).toHaveClass('short:p-1')
+
+    // Hidden with display:none, not unmounted: the toolbar keeps its state
+    // and the draft is untouched, while its buttons leave the tab order and
+    // the accessibility tree (an invisible-but-focusable wrapper would not).
+    const toolbar = screen.getByRole('toolbar', { name: 'Text formatting' })
+    expect(toolbar.parentElement).toHaveClass('short:hidden')
+  })
+
   it('applies bold to the selected text and persists the draft', () => {
     render(<MessageComposer channelId="c1" isGM={false} members={members} onSendMessage={vi.fn()} />)
     const ta = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement
