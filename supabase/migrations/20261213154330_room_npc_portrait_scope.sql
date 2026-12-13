@@ -122,8 +122,11 @@ BEGIN
     RAISE EXCEPTION 'Whisper target is not a member of this channel.';
   END IF;
 
-  -- NPC: snapshot against the roster. Existing NPC wins the avatar; a new name
-  -- persists the roster row. A room-scoped portrait stays on the message only.
+  -- NPC: snapshot against the roster. An existing non-empty roster avatar wins;
+  -- otherwise the message uses the supplied portrait. A room-scoped portrait
+  -- stays on the message only, and the roster keeps its legal empty value
+  -- ('' is "unset", see 20260907094614) so reusing the NPC elsewhere falls back
+  -- instead of handing readers a path they cannot open.
   IF p_type = 'npc' THEN
     IF p_npc_name IS NULL OR trim(p_npc_name) = '' THEN
       RAISE EXCEPTION 'Enter an NPC name to speak as.';
@@ -132,16 +135,23 @@ BEGIN
     SELECT avatar_url INTO v_npc_avatar_url
     FROM channel_npcs
     WHERE channel_id = p_channel_id AND name = v_npc_name;
-    IF v_npc_avatar_url IS NULL THEN
+    -- '' is a stored "no portrait", not a real one: treat it as absent so the
+    -- portrait supplied for this message is not discarded.
+    IF v_npc_avatar_url IS NULL OR v_npc_avatar_url = '' THEN
       v_npc_avatar_url := p_npc_avatar_url;
       v_npc_roster_avatar := CASE
+        WHEN p_npc_avatar_url IS NULL THEN ''
         WHEN p_npc_avatar_url ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/rooms/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/'
           THEN ''
         ELSE p_npc_avatar_url
       END;
+      -- Fill an empty roster; a non-empty one still wins (the WHERE also makes
+      -- a concurrent fill take precedence).
       INSERT INTO channel_npcs (channel_id, name, avatar_url)
       VALUES (p_channel_id, v_npc_name, v_npc_roster_avatar)
-      ON CONFLICT (channel_id, name) DO NOTHING;
+      ON CONFLICT (channel_id, name) DO UPDATE
+        SET avatar_url = EXCLUDED.avatar_url
+        WHERE channel_npcs.avatar_url = '';
     END IF;
   END IF;
 

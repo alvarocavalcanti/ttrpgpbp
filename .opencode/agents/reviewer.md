@@ -63,6 +63,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - User-supplied search text is a literal, not a pattern: `\`, `%`, and `_` are escaped before the term is wrapped in `%…%` for `LIKE`/`ILIKE`, or `%` and `_` over-match (and a trailing backslash makes the pattern invalid).
 - Realtime DELETE events skip RLS — do they broadcast anything sensitive?
 - Does a DB command copy a value that is scoped to a narrower audience (a room-scoped image path) into a channel-wide row (NPC roster, channel default, profile)? Keep the narrow value on the narrow row or use a channel-readable one — never store a path some of that row's readers cannot open.
+- An empty string is usually the "unset" sentinel for a text column: a read that only checks `IS NULL` treats the unset value as a real one and lets it win precedence. Check the sentinel too when deciding whether an existing value should override a supplied one.
 - RLS tests query each table directly with a positive and a negative case; a join that masks a policy does not count.
 - Metric populations are consistent (the author is included everywhere or nowhere).
 - New relations: explicit grants to `authenticated` and `service_role`, RLS enabled with policies.

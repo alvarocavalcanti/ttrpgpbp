@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(5);
+SELECT plan(7);
 
 -- Fixture: a channel with a GM, one member and a room. A room-scoped portrait
 -- must stay on the message; only a channel-scoped portrait reaches the roster.
@@ -50,6 +50,30 @@ SELECT results_eq(
   $$SELECT npc_avatar_url FROM messages WHERE npc_name = 'Villain'$$,
   $$VALUES ('00000000-0000-0000-0000-000000000610/rooms/00000000-0000-0000-0000-000000000630/npc/11111111-1111-1111-1111-111111111111.jpg'::text)$$,
   'The room message keeps its room-scoped portrait'
+);
+
+-- A second message for the same NPC, now with a channel-readable portrait: the
+-- roster's empty value is "no portrait", so the supplied one is used and fills
+-- the roster (a non-empty roster would still win).
+SELECT send_message(
+  '00000000-0000-0000-0000-000000000610',
+  'The villain returns.',
+  'npc',
+  NULL, NULL, NULL,
+  'Villain',
+  '00000000-0000-0000-0000-000000000610/npc/44444444-4444-4444-4444-444444444444.jpg'
+);
+
+SELECT results_eq(
+  $$SELECT npc_avatar_url FROM messages WHERE content = 'The villain returns.'$$,
+  $$VALUES ('00000000-0000-0000-0000-000000000610/npc/44444444-4444-4444-4444-444444444444.jpg'::text)$$,
+  'An empty roster portrait does not discard the supplied portrait'
+);
+
+SELECT is(
+  (SELECT avatar_url FROM channel_npcs WHERE channel_id = '00000000-0000-0000-0000-000000000610' AND name = 'Villain'),
+  '00000000-0000-0000-0000-000000000610/npc/44444444-4444-4444-4444-444444444444.jpg',
+  'A channel-readable portrait fills the empty roster'
 );
 
 -- New NPC introduced in Main with a channel-scoped portrait still reaches the
