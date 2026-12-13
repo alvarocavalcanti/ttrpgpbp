@@ -25,7 +25,7 @@ interface ChannelMediaPanelProps {
 // images and open one fullscreen; the GM of a live channel can additionally
 // multi-select and insert them into the composer. No delete, no upload.
 export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onClose }: ChannelMediaPanelProps) {
-  const { items, loading, error, refetch } = useChannelMedia(channelId, roomIds)
+  const { items, loading, error, partialError, refetch } = useChannelMedia(channelId, roomIds)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null)
 
@@ -33,6 +33,18 @@ export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onC
   useEffect(() => {
     setSelected(new Set())
   }, [channelId])
+
+  // A reload can drop a room (visibility change, live update): prune selections
+  // that are no longer listed, so a path that returns later is not silently
+  // checked, and the Insert count only ever reflects images that can be inserted.
+  useEffect(() => {
+    setSelected(prev => {
+      if (prev.size === 0) return prev
+      const listed = new Set(items.map(i => i.path))
+      const next = new Set([...prev].filter(path => listed.has(path)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [items])
 
   const toggle = (path: string) => {
     setSelected(prev => {
@@ -78,7 +90,23 @@ export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onC
           </div>
         )}
 
-        {!loading && !error && items.length === 0 && (
+        {!loading && !error && partialError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300"
+          >
+            <span>Some room images couldn't be loaded.</span>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && !partialError && items.length === 0 && (
           <p className="py-10 text-center text-sm text-surface-500 dark:text-surface-400">
             No images yet. Images shared in Main and in rooms will show up here.
           </p>

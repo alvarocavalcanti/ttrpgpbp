@@ -12,6 +12,8 @@ export interface ChannelMediaApi {
   items: ChannelMediaItem[]
   loading: boolean
   error: string | null
+  /** A room folder failed while Main loaded: show a non-blocking notice. */
+  partialError: string | null
   refetch: () => void
 }
 
@@ -48,6 +50,7 @@ export function useChannelMedia(channelId: string | undefined, roomIds: string[]
   const [items, setItems] = useState<ChannelMediaItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [partialError, setPartialError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   // Content key, not array identity: callers rebuild the list on every render.
   const roomKey = roomIds.join(',')
@@ -56,12 +59,14 @@ export function useChannelMedia(channelId: string | undefined, roomIds: string[]
     if (!channelId) {
       setItems([])
       setError(null)
+      setPartialError(null)
       setLoading(false)
       return
     }
     let cancelled = false
     setLoading(true)
     setError(null)
+    setPartialError(null)
     const ids = roomKey ? roomKey.split(',') : []
     const prefixes = [
       `${channelId}/${MESSAGE_FOLDER}`,
@@ -91,18 +96,21 @@ export function useChannelMedia(channelId: string | undefined, roomIds: string[]
 
     const load = async () => {
       const collected: CollectedItem[] = []
+      let roomError: string | null = null
       for (let i = 0; i < prefixes.length; i++) {
         const result = await collect(prefixes[i])
         if (cancelled) return
         if (result.error) {
           // Main is the core listing: without it the grid is meaningless. A
-          // failed room prefix is dropped so the rest still renders.
+          // failed room prefix is dropped so the rest still renders, with a
+          // non-blocking notice the panel can offer Retry on.
           if (i === 0) {
             setItems([])
             setError(result.error)
             return
           }
           console.error('Failed to list room media', prefixes[i], result.error)
+          roomError = roomError ?? result.error
           continue
         }
         collected.push(...result.items)
@@ -110,6 +118,7 @@ export function useChannelMedia(channelId: string | undefined, roomIds: string[]
       // The per-prefix list is already newest-first; merging them needs the
       // timestamp. Entries without one sort last and keep their relative order.
       collected.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      setPartialError(roomError)
       setItems(collected.map(({ path, name }) => ({ path, name })))
     }
 
@@ -123,5 +132,5 @@ export function useChannelMedia(channelId: string | undefined, roomIds: string[]
 
   const refetch = useCallback(() => setNonce(n => n + 1), [])
 
-  return { items, loading, error, refetch }
+  return { items, loading, error, partialError, refetch }
 }

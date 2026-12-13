@@ -108,9 +108,35 @@ describe('useChannelMedia', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     expect(result.current.error).toBeNull()
+    expect(result.current.partialError).toBe('permission denied')
     expect(result.current.items).toHaveLength(2)
     expect(result.current.items.map(i => i.path)).toContain('c1/rooms/r-good/message/ok.jpg')
     expect(consoleError).toHaveBeenCalled()
+  })
+
+  it('reports a partial error even when nothing loaded, and clears it on retry', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'permission denied' } })
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [{ name: 'ok.jpg', created_at: '2026-01-01T00:00:00.000Z' }], error: null })
+    mockFrom.mockReturnValue({ list } as any)
+
+    const { result } = renderHook(() => useChannelMedia('c1', ['r1']))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.items).toEqual([])
+    expect(result.current.error).toBeNull()
+    expect(result.current.partialError).toBe('permission denied')
+    expect(consoleError).toHaveBeenCalled()
+
+    result.current.refetch()
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    expect(result.current.partialError).toBeNull()
+    expect(result.current.items).toEqual([{ path: 'c1/rooms/r1/message/ok.jpg', name: 'ok.jpg' }])
   })
 
   it('surfaces list errors without items', async () => {

@@ -62,13 +62,15 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 - RPC input validation rejects malformed JSON: null, non-string, non-array, whitespace or tab-only, wrong types; labels and UUIDs compared in normalized form.
 - User-supplied search text is a literal, not a pattern: `\`, `%`, and `_` are escaped before the term is wrapped in `%…%` for `LIKE`/`ILIKE`, or `%` and `_` over-match (and a trailing backslash makes the pattern invalid).
 - Realtime DELETE events skip RLS — do they broadcast anything sensitive?
+- Does a DB command copy a value that is scoped to a narrower audience (a room-scoped image path) into a channel-wide row (NPC roster, channel default, profile)? Keep the narrow value on the narrow row or use a channel-readable one — never store a path some of that row's readers cannot open.
 - RLS tests query each table directly with a positive and a negative case; a join that masks a policy does not count.
 - Metric populations are consistent (the author is included everywhere or nowhere).
 - New relations: explicit grants to `authenticated` and `service_role`, RLS enabled with policies.
 
 ## 5. UI states
 
-- Every async fetch has loading, error (with Retry when sensible), and empty states; a failed sub-request degrades instead of blanking the screen.
+- Every async fetch has loading, error (with Retry when sensible), and empty states; a failed sub-request degrades instead of blanking the screen. A sub-request that fails while the rest succeeds needs its own non-blocking notice with Retry, and must not leave a false empty state.
+- After a list reload, prune selections/cursors to what is still listed; a stale selection must not inflate a count, insert nothing, or come back checked later.
 - Controls are disabled while a mutation is pending; no double submit; a stale modal closes when its entity changes.
 - A dialog that snapshots an entity (confirm prompt, editor) must not overwrite a value that changed while it was open. Re-reading the client copy is not enough — it can be stale: carry the snapshot into the write itself (compare-and-set, `.eq('column', snapshot)`) and treat zero matched rows as a conflict, then tell the user and refresh.
 - A background refresh must not make an untouched editor look dirty: compare against a value snapshotted when editing began, not the live record.
