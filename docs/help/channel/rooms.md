@@ -47,5 +47,5 @@ A restricted room shows a **lock** in the room bar.
 - **Search** covers the whole channel by default; from inside a room you can switch it to **This room** only
 - **Rolls** always show the whole channel's history, with each roll tagged by the room it was made in
 - Dice, Scenes, NPC posts, and whispers can be turned off per room by the GM
-- **Images** stay in Main — rooms are text-first
+- **Images** can be shared in any room, and a picture follows that room's audience — one posted in an invited-only or GM-only room is visible only to those people
 - A private or GM-only room only shows in the lobby preview for the players who can open it

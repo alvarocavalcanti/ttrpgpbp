@@ -19,9 +19,13 @@ export interface ImageUploadApi {
 // setting (off by default) and image_max_size_mb; the server enforces both
 // again, and storage RLS gates reads to channel members.
 //
+// With a roomId the object goes under `{channelId}/rooms/{roomId}/` instead, so
+// a picture shared in a GM-only or invited-only room is readable only by that
+// room's audience (see images_select).
+//
 // Uploads are not scanned for illegal material: reported images are reviewed
 // by the server admin instead (see Terms §7).
-export function useImageUpload(channelId: string | undefined): ImageUploadApi {
+export function useImageUpload(channelId: string | undefined, roomId?: string | null): ImageUploadApi {
   const { value: uploadEnabled, loading: settingsLoading } = useAppSetting<boolean>('image_uploading_enabled', false)
   const { value: maxSizeMb } = useAppSetting<number>('image_max_size_mb', DEFAULT_MAX_SIZE_MB)
   const [uploading, setUploading] = useState(false)
@@ -41,7 +45,8 @@ export function useImageUpload(channelId: string | undefined): ImageUploadApi {
     setUploading(true)
     try {
       const { file: resized, width, height } = await resizeImageFile(file, maxDimension)
-      const path = `${channelId}/${folder}/${crypto.randomUUID()}.jpg`
+      const folderPath = roomId ? `${channelId}/rooms/${roomId}/${folder}` : `${channelId}/${folder}`
+      const path = `${folderPath}/${crypto.randomUUID()}.jpg`
 
       const form = new FormData()
       form.append('path', path)
@@ -58,7 +63,7 @@ export function useImageUpload(channelId: string | undefined): ImageUploadApi {
     } finally {
       setUploading(false)
     }
-  }, [channelId, uploadEnabled, maxSizeMb])
+  }, [channelId, roomId, uploadEnabled, maxSizeMb])
 
   return { uploadEnabled, settingsLoading, uploading, uploadImage }
 }

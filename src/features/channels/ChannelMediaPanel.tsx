@@ -7,6 +7,11 @@ import { useChannelMedia } from '../../hooks/useChannelMedia'
 interface ChannelMediaPanelProps {
   channelId: string
   /**
+   * Room ids whose images are safe to reuse here: every room visible to
+   * everyone plus the room the composer is in (see mediaRoomIdsFor).
+   */
+  roomIds: string[]
+  /**
    * Whether selection/insertion is offered. True only for the GM of a
    * non-archived channel; players and archived channels are browse-only.
    */
@@ -19,8 +24,8 @@ interface ChannelMediaPanelProps {
 // Channel Media browser (#465). Everyone can browse the channel's message
 // images and open one fullscreen; the GM of a live channel can additionally
 // multi-select and insert them into the composer. No delete, no upload.
-export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: ChannelMediaPanelProps) {
-  const { items, loading, error, refetch } = useChannelMedia(channelId)
+export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onClose }: ChannelMediaPanelProps) {
+  const { items, loading, error, refetch } = useChannelMedia(channelId, roomIds)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null)
 
@@ -72,7 +77,7 @@ export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: C
 
         {!loading && !error && items.length === 0 && (
           <p className="py-10 text-center text-sm text-surface-500 dark:text-surface-400">
-            No images yet. Images the GM uploads to this channel will show up here.
+            No images yet. Images shared in Main and in rooms will show up here.
           </p>
         )}
 

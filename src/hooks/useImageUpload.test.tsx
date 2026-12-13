@@ -57,6 +57,36 @@ describe('useImageUpload', () => {
     expect(result.current.uploading).toBe(false)
   })
 
+  it('stores a room upload under the room-scoped path', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', 'room-1'))
+
+    const path = await result.current.uploadImage(makeFile(1024), 'message', 1200)
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toBe(path)
+    expect(form.get('path')).toMatch(/^c1\/rooms\/room-1\/message\/.+\.jpg$/)
+    expect(form.get('channelId')).toBe('c1')
+    expect(form.get('subChannelId')).toBeNull()
+  })
+
+  it('keeps the folder in a room-scoped NPC upload', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', 'room-1'))
+
+    await result.current.uploadImage(makeFile(1024), 'npc')
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toMatch(/^c1\/rooms\/room-1\/npc\/.+\.jpg$/)
+  })
+
+  it('treats a null room id as Main', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', null))
+
+    await result.current.uploadImage(makeFile(1024), 'message')
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toMatch(/^c1\/message\/.+\.jpg$/)
+  })
+
   it('throws a generic failure when the store status is missing', async () => {
     mockInvoke.mockResolvedValue({ data: {}, error: null })
     const { result } = renderHook(() => useImageUpload('c1'))

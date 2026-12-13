@@ -39,7 +39,12 @@ describe('ChannelMediaPanel', () => {
   })
 
   const renderPanel = (canInsert: boolean, onInsert = vi.fn()) =>
-    render(<ChannelMediaPanel channelId="c1" canInsert={canInsert} onInsert={onInsert} onClose={vi.fn()} />)
+    render(<ChannelMediaPanel channelId="c1" roomIds={['r1']} canInsert={canInsert} onInsert={onInsert} onClose={vi.fn()} />)
+
+  it('asks the hook for Main plus the reusable rooms', () => {
+    renderPanel(false)
+    expect(useChannelMedia).toHaveBeenCalledWith('c1', ['r1'])
+  })
 
   it('shows a spinner while loading', () => {
     vi.mocked(useChannelMedia).mockReturnValue({ items: [], loading: true, error: null, refetch: mockRefetch })
@@ -82,7 +87,7 @@ describe('ChannelMediaPanel', () => {
   it('lets the GM select images and insert them, then closes', () => {
     const onInsert = vi.fn()
     const onClose = vi.fn()
-    render(<ChannelMediaPanel channelId="c1" canInsert={true} onInsert={onInsert} onClose={onClose} />)
+    render(<ChannelMediaPanel channelId="c1" roomIds={['r1']} canInsert={true} onInsert={onInsert} onClose={onClose} />)
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select a.jpg' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select b.jpg' }))
@@ -118,12 +123,12 @@ describe('ChannelMediaPanel', () => {
 
   it('clears selections when the channel changes', async () => {
     const { rerender } = render(
-      <ChannelMediaPanel channelId="c1" canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />
+      <ChannelMediaPanel channelId="c1" roomIds={['r1']} canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />
     )
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select a.jpg' }))
     expect(screen.getByRole('checkbox', { name: 'Select a.jpg' })).toHaveAttribute('aria-checked', 'true')
 
-    rerender(<ChannelMediaPanel channelId="c2" canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />)
+    rerender(<ChannelMediaPanel channelId="c2" roomIds={['r2']} canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />)
 
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'Select a.jpg' })).toHaveAttribute('aria-checked', 'false')

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { buildCorsHeaders, buildImageMetadata, evaluateUploadGuards, isAllowedOrigin, isJpegSignature, isMemberPortraitPath, isRoomUpload, isValidProfileUploadPath, isValidUploadPath } from './logic'
+import { buildCorsHeaders, buildImageMetadata, evaluateUploadGuards, isAllowedOrigin, isJpegSignature, isMemberPortraitPath, isValidProfileUploadPath, isValidUploadPath, roomIdFromUploadPath } from './logic'
 
 const CHANNEL = '11111111-2222-3333-4444-555555555555'
 const OTHER_CHANNEL = '99999999-2222-3333-4444-555555555555'
 const USER = '22222222-3333-4444-5555-666666666666'
 const OTHER_USER = '77777777-3333-4444-5555-666666666666'
 const FILE = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+const ROOM = '33333333-4444-5555-6666-777777777777'
 
 describe('isValidUploadPath', () => {
   it('accepts a well-formed path in the claimed channel', () => {
@@ -30,6 +31,43 @@ describe('isValidUploadPath', () => {
   it('rejects the profile folder for channel-scoped uploads', () => {
     expect(isValidUploadPath(`${CHANNEL}/profile/${FILE}.jpg`, CHANNEL)).toBe(false)
   })
+
+  it('accepts a room-scoped path in the claimed channel', () => {
+    expect(isValidUploadPath(`${CHANNEL}/rooms/${ROOM}/message/${FILE}.jpg`, CHANNEL)).toBe(true)
+    expect(isValidUploadPath(`${CHANNEL}/rooms/${ROOM}/npc/${FILE}.jpg`, CHANNEL)).toBe(true)
+  })
+
+  it('rejects a room path in another channel', () => {
+    expect(isValidUploadPath(`${OTHER_CHANNEL}/rooms/${ROOM}/message/${FILE}.jpg`, CHANNEL)).toBe(false)
+  })
+
+  it('rejects unknown folders, missing rooms, and extra segments in a room path', () => {
+    expect(isValidUploadPath(`${CHANNEL}/rooms/${ROOM}/map/${FILE}.jpg`, CHANNEL)).toBe(false)
+    expect(isValidUploadPath(`${CHANNEL}/rooms/${ROOM}/avatar/${FILE}.jpg`, CHANNEL)).toBe(false)
+    expect(isValidUploadPath(`${CHANNEL}/rooms/message/${FILE}.jpg`, CHANNEL)).toBe(false)
+    expect(isValidUploadPath(`${CHANNEL}/rooms/${ROOM}/message/extra/${FILE}.jpg`, CHANNEL)).toBe(false)
+  })
+
+  it('rejects a malformed room id', () => {
+    expect(isValidUploadPath(`${CHANNEL}/rooms/not-a-uuid/message/${FILE}.jpg`, CHANNEL)).toBe(false)
+  })
+})
+
+describe('roomIdFromUploadPath', () => {
+  it('returns the room id of a room upload path', () => {
+    expect(roomIdFromUploadPath(`${CHANNEL}/rooms/${ROOM}/message/${FILE}.jpg`)).toBe(ROOM)
+    expect(roomIdFromUploadPath(`${CHANNEL}/rooms/${ROOM}/npc/${FILE}.jpg`)).toBe(ROOM)
+  })
+
+  it('returns null for Main and profile paths', () => {
+    expect(roomIdFromUploadPath(`${CHANNEL}/message/${FILE}.jpg`)).toBeNull()
+    expect(roomIdFromUploadPath(`${USER}/profile/${FILE}.jpg`)).toBeNull()
+  })
+
+  it('returns null for malformed room paths', () => {
+    expect(roomIdFromUploadPath(`${CHANNEL}/rooms/not-a-uuid/message/${FILE}.jpg`)).toBeNull()
+    expect(roomIdFromUploadPath(`${CHANNEL}/rooms/${ROOM}/map/${FILE}.jpg`)).toBeNull()
+  })
 })
 
 describe('isMemberPortraitPath', () => {
@@ -43,6 +81,10 @@ describe('isMemberPortraitPath', () => {
     expect(isMemberPortraitPath(`${CHANNEL}/map/${FILE}.jpg`, CHANNEL)).toBe(false)
     expect(isMemberPortraitPath(`${CHANNEL}/resources/${FILE}.jpg`, CHANNEL)).toBe(false)
     expect(isMemberPortraitPath(`${CHANNEL}/npc/${FILE}.jpg`, CHANNEL)).toBe(false)
+  })
+
+  it('rejects a room path (rooms are GM-only, not a portrait folder)', () => {
+    expect(isMemberPortraitPath(`${CHANNEL}/rooms/${ROOM}/message/${FILE}.jpg`, CHANNEL)).toBe(false)
   })
 
   it('rejects a portrait path whose channel does not match the claimed channel', () => {
@@ -193,22 +235,5 @@ describe('evaluateUploadGuards', () => {
 
   it('prefers disabled over oversized', () => {
     expect(evaluateUploadGuards([{ key: 'image_uploading_enabled', value: false }], 100 * MB)).toBe('disabled')
-  })
-})
-
-describe('isRoomUpload (#621)', () => {
-  it('treats a non-empty room id as a room upload', () => {
-    expect(isRoomUpload('11111111-2222-3333-4444-555555555555')).toBe(true)
-  })
-
-  it('treats absent or empty as Main', () => {
-    expect(isRoomUpload(null)).toBe(false)
-    expect(isRoomUpload(undefined)).toBe(false)
-    expect(isRoomUpload('')).toBe(false)
-  })
-
-  it('rejects non-string values', () => {
-    expect(isRoomUpload(123)).toBe(false)
-    expect(isRoomUpload(new File([], 'x'))).toBe(false)
   })
 })

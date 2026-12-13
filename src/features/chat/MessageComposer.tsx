@@ -39,8 +39,7 @@ const MAX_COMPOSER_HEIGHT = 150
 
 interface MessageComposerProps {
   channelId?: string
-  // Active room (#621), null for Main. Drives the draft key, the placeholder
-  // and the room-scoped hide of image uploads.
+  // Active room (#621), null for Main. Drives the draft key and the placeholder.
   subChannelId?: string | null
   roomName?: string
   // Per-room capability flags (#621 Phase 2). Main passes the all-true default,
@@ -200,7 +199,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   // Dismiss the NPC roster dropdown on outside click (#633).
   const npcPickerRef = useClickOutside<HTMLDivElement>(() => setNpcSuggestionsDismissed(true), isNpc)
-  const { uploadEnabled, settingsLoading, uploading, uploadImage } = useImageUpload(channelId)
+  const { uploadEnabled, settingsLoading, uploading, uploadImage } = useImageUpload(channelId, subChannelId)
   const { addToast } = useToast()
 
   const matchedNpc = npcName.trim()
@@ -446,9 +445,9 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
   }
 
   // Drag-and-drop is a desktop-only entry point for the same upload flow,
-  // available only when a GM may actually upload. Non-GM/no-op leaves the
+  // available whenever a GM may actually upload. Non-GM/no-op leaves the
   // browser's default drop behavior untouched (acceptance #4).
-  const canDropImages = isGM && !subChannelId && uploadEnabled && !settingsLoading
+  const canDropImages = isGM && uploadEnabled && !settingsLoading
 
   const handleDragEnter = (e: React.DragEvent) => {
     if (!canDropImages) return
@@ -740,7 +739,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
           </button>
         )}
 
-        {isGM && !subChannelId && (
+        {isGM && (
           <label
             className={`${chipBase} ${chipIdle} cursor-pointer focus-within:ring-2 focus-within:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed`}
             title="Upload an image"

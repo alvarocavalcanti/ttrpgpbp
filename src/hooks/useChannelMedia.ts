@@ -19,17 +19,38 @@ export interface ChannelMediaApi {
 // call at 100 objects, so page with `offset` until a short page ends the set.
 // MAX_PAGES is a safety cap (a runaway loop is worse than a truncated grid).
 const MESSAGE_FOLDER = 'message'
+const ROOM_FOLDER = 'rooms'
 const PAGE_SIZE = 100
 const MAX_PAGES = 50
 
-// Lists the channel's `message/` images from the private 'images' bucket.
-// Storage RLS already scopes reads to channel members, so players can browse;
-// the panel decides who may insert.
-export function useChannelMedia(channelId: string | undefined): ChannelMediaApi {
+interface CollectedItem extends ChannelMediaItem {
+  createdAt: string
+}
+
+// Rooms whose images are safe to reuse in the target room: every room visible to
+// everyone (channel-wide, like Main) plus the room the composer is in. A picture
+// from another restricted room is not readable by this room's audience, so it is
+// deliberately absent rather than offered and broken.
+export function mediaRoomIdsFor(
+  rooms: ReadonlyArray<{ id: string; visibility: string }>,
+  currentRoomId: string | null | undefined
+): string[] {
+  const ids = rooms.filter(r => r.visibility === 'all').map(r => r.id)
+  if (currentRoomId && !ids.includes(currentRoomId)) ids.push(currentRoomId)
+  return ids
+}
+
+// Lists the channel's Main `message/` images plus the `message/` images of each
+// listed room, newest first. Storage RLS already scopes reads to channel members
+// (and, for room paths, to the room's audience), so no client-side filtering is
+// needed; the panel decides who may insert.
+export function useChannelMedia(channelId: string | undefined, roomIds: string[]): ChannelMediaApi {
   const [items, setItems] = useState<ChannelMediaItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
+  // Content key, not array identity: callers rebuild the list on every render.
+  const roomKey = roomIds.join(',')
 
   useEffect(() => {
     if (!channelId) {
@@ -41,10 +62,14 @@ export function useChannelMedia(channelId: string | undefined): ChannelMediaApi 
     let cancelled = false
     setLoading(true)
     setError(null)
-    const prefix = `${channelId}/${MESSAGE_FOLDER}`
-    const collected: ChannelMediaItem[] = []
+    const ids = roomKey ? roomKey.split(',') : []
+    const prefixes = [
+      `${channelId}/${MESSAGE_FOLDER}`,
+      ...ids.map(id => `${channelId}/${ROOM_FOLDER}/${id}/${MESSAGE_FOLDER}`),
+    ]
 
-    const load = async () => {
+    const collect = async (prefix: string): Promise<{ items: CollectedItem[]; error: string | null }> => {
+      const collected: CollectedItem[] = []
       for (let page = 0; page < MAX_PAGES; page++) {
         const { data, error: listError } = await supabase.storage
           .from('images')
@@ -53,17 +78,39 @@ export function useChannelMedia(channelId: string | undefined): ChannelMediaApi 
             offset: page * PAGE_SIZE,
             sortBy: { column: 'created_at', order: 'desc' },
           })
-        if (cancelled) return
-        if (listError) {
-          setItems([])
-          setError(listError.message)
-          return
-        }
+        if (cancelled) return { items: [], error: null }
+        if (listError) return { items: [], error: listError.message }
         const batch = data ?? []
-        collected.push(...batch.map(o => ({ path: `${prefix}/${o.name}`, name: o.name })))
+        for (const o of batch) {
+          collected.push({ path: `${prefix}/${o.name}`, name: o.name, createdAt: o.created_at ?? '' })
+        }
         if (batch.length < PAGE_SIZE) break
       }
-      setItems(collected)
+      return { items: collected, error: null }
+    }
+
+    const load = async () => {
+      const collected: CollectedItem[] = []
+      for (let i = 0; i < prefixes.length; i++) {
+        const result = await collect(prefixes[i])
+        if (cancelled) return
+        if (result.error) {
+          // Main is the core listing: without it the grid is meaningless. A
+          // failed room prefix is dropped so the rest still renders.
+          if (i === 0) {
+            setItems([])
+            setError(result.error)
+            return
+          }
+          console.error('Failed to list room media', prefixes[i], result.error)
+          continue
+        }
+        collected.push(...result.items)
+      }
+      // The per-prefix list is already newest-first; merging them needs the
+      // timestamp. Entries without one sort last and keep their relative order.
+      collected.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      setItems(collected.map(({ path, name }) => ({ path, name })))
     }
 
     load().finally(() => {
@@ -72,7 +119,7 @@ export function useChannelMedia(channelId: string | undefined): ChannelMediaApi 
     return () => {
       cancelled = true
     }
-  }, [channelId, nonce])
+  }, [channelId, roomKey, nonce])
 
   const refetch = useCallback(() => setNonce(n => n + 1), [])
 
