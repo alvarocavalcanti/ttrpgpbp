@@ -43,9 +43,12 @@ export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onC
     })
   }
 
+  // Only count what is still listed: the room set can change under an open
+  // sheet, and a path that vanished must not inflate the Insert label.
+  const visibleSelected = items.filter(i => selected.has(i.path))
+
   const insertSelected = () => {
-    const paths = items.filter(i => selected.has(i.path)).map(i => i.path)
-    if (paths.length) onInsert(paths)
+    if (visibleSelected.length) onInsert(visibleSelected.map(i => i.path))
     onClose()
   }
 
@@ -129,10 +132,10 @@ export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onC
             <button
               type="button"
               onClick={insertSelected}
-              disabled={selected.size === 0}
+              disabled={visibleSelected.length === 0}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
             >
-              {selected.size > 0 ? `Insert (${selected.size})` : 'Insert'}
+              {visibleSelected.length > 0 ? `Insert (${visibleSelected.length})` : 'Insert'}
             </button>
           </div>
         )}

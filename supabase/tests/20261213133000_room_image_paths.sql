@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(8);
+SELECT plan(10);
 
 -- Fixture: one channel with a GM, an invited member (A), a member who is not
 -- invited (B), and a non-member. Rooms cover every audience.
@@ -30,6 +30,17 @@ VALUES
 INSERT INTO sub_channel_members (sub_channel_id, user_id, added_by)
 VALUES ('00000000-0000-0000-0000-000000000532', '00000000-0000-0000-0000-000000000501', '00000000-0000-0000-0000-000000000500');
 
+-- A second channel B is also a member of, with a room of its own. Used to prove
+-- a path cannot pair this channel with another channel's room.
+INSERT INTO channels (id, name, gm_id, invite_code)
+VALUES ('00000000-0000-0000-0000-000000000540', 'Other Channel', '00000000-0000-0000-0000-000000000500', 'abcdef56');
+
+INSERT INTO channel_members (id, channel_id, user_id, character_name, last_read_at)
+VALUES ('00000000-0000-0000-0000-000000000523', '00000000-0000-0000-0000-000000000540', '00000000-0000-0000-0000-000000000502', 'B', now());
+
+INSERT INTO sub_channels (id, channel_id, name, created_by, visibility)
+VALUES ('00000000-0000-0000-0000-000000000550', '00000000-0000-0000-0000-000000000540', 'Everyone', '00000000-0000-0000-0000-000000000500', 'all');
+
 GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT ALL ON ALL ROUTINES IN SCHEMA public TO authenticated;
 
@@ -50,6 +61,10 @@ VALUES
   ('images', '00000000-0000-0000-0000-000000000510/rooms/00000000-0000-0000-0000-000000000532/message/private.jpg', '00000000-0000-0000-0000-000000000500', '00000000-0000-0000-0000-000000000500',
    '{"mimetype":"image/jpeg","size":1024}'::jsonb),
   ('images', '00000000-0000-0000-0000-000000000510/rooms/not-a-uuid/message/malformed.jpg', '00000000-0000-0000-0000-000000000500', '00000000-0000-0000-0000-000000000500',
+   '{"mimetype":"image/jpeg","size":1024}'::jsonb),
+  ('images', '00000000-0000-0000-0000-000000000510/rooms/00000000-0000-0000-0000-000000000550/message/cross.jpg', '00000000-0000-0000-0000-000000000500', '00000000-0000-0000-0000-000000000500',
+   '{"mimetype":"image/jpeg","size":1024}'::jsonb),
+  ('images', 'not-a-channel/message/orphan.jpg', '00000000-0000-0000-0000-000000000500', '00000000-0000-0000-0000-000000000500',
    '{"mimetype":"image/jpeg","size":1024}'::jsonb);
 
 -- === Read gating (storage.objects SELECT policy) ===
@@ -75,6 +90,16 @@ SELECT is_empty(
 SELECT is_empty(
   $$SELECT name FROM storage.objects WHERE bucket_id = 'images' AND name LIKE '00000000-0000-0000-0000-000000000510/rooms/00000000-0000-0000-0000-000000000532/%'$$,
   'Member B cannot read the invited-room image'
+);
+
+SELECT is_empty(
+  $$SELECT name FROM storage.objects WHERE bucket_id = 'images' AND name = '00000000-0000-0000-0000-000000000510/rooms/00000000-0000-0000-0000-000000000550/message/cross.jpg'$$,
+  'A path pairing this channel with another channel''s room is unreadable'
+);
+
+SELECT is_empty(
+  $$SELECT name FROM storage.objects WHERE bucket_id = 'images' AND name LIKE 'not-a-channel/%'$$,
+  'A non-UUID first segment is hidden instead of raising'
 );
 
 -- Invited member A reads the private room image.

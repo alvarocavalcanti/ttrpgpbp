@@ -135,4 +135,22 @@ describe('ChannelMediaPanel', () => {
     )
     expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled()
   })
+
+  it('counts only images still listed when the room set changes', () => {
+    const { rerender } = render(
+      <ChannelMediaPanel channelId="c1" roomIds={['r1']} canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select a.jpg' }))
+    expect(screen.getByRole('button', { name: 'Insert (1)' })).toBeInTheDocument()
+
+    vi.mocked(useChannelMedia).mockReturnValue({
+      items: [{ path: 'c1/rooms/r2/message/z.jpg', name: 'z.jpg' }],
+      loading: false,
+      error: null,
+      refetch: mockRefetch,
+    })
+    rerender(<ChannelMediaPanel channelId="c1" roomIds={['r2']} canInsert={true} onInsert={vi.fn()} onClose={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled()
+  })
 })

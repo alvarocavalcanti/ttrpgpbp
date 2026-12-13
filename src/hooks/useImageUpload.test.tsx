@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useImageUpload } from './useImageUpload'
 import { supabase } from '../lib/supabase'
@@ -85,6 +85,29 @@ describe('useImageUpload', () => {
 
     const form = mockInvoke.mock.calls[0][1].body as FormData
     expect(form.get('path')).toMatch(/^c1\/message\/.+\.jpg$/)
+  })
+
+  it('reports uploading only in the room that started it', async () => {
+    let finish: (value: unknown) => void = () => {}
+    mockInvoke.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+
+    const { result, rerender } = renderHook(
+      ({ room }: { room: string | null }) => useImageUpload('c1', room),
+      { initialProps: { room: 'room-a' } },
+    )
+
+    let pending: Promise<string | null>
+    act(() => { pending = result.current.uploadImage(makeFile(1024), 'message') })
+    await waitFor(() => expect(result.current.uploading).toBe(true))
+
+    rerender({ room: 'room-b' })
+    expect(result.current.uploading).toBe(false)
+
+    await act(async () => {
+      finish({ data: { status: 'stored' }, error: null })
+      await pending!
+    })
+    expect(result.current.uploading).toBe(false)
   })
 
   it('throws a generic failure when the store status is missing', async () => {

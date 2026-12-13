@@ -28,7 +28,12 @@ export interface ImageUploadApi {
 export function useImageUpload(channelId: string | undefined, roomId?: string | null): ImageUploadApi {
   const { value: uploadEnabled, loading: settingsLoading } = useAppSetting<boolean>('image_uploading_enabled', false)
   const { value: maxSizeMb } = useAppSetting<number>('image_max_size_mb', DEFAULT_MAX_SIZE_MB)
-  const [uploading, setUploading] = useState(false)
+  // In-flight uploads per room ('' = Main). The composer survives a room switch,
+  // so a single boolean would keep the new room spinning for a file it will never
+  // receive; counting per room also survives overlapping uploads.
+  const [inFlight, setInFlight] = useState<Record<string, number>>({})
+  const roomKey = roomId ?? ''
+  const uploading = (inFlight[roomKey] ?? 0) > 0
 
   const uploadImage = useCallback(async (file: File, folder: string, maxDimension?: number): Promise<string | null> => {
     if (!channelId) return null
@@ -42,7 +47,7 @@ export function useImageUpload(channelId: string | undefined, roomId?: string | 
       throw new Error(`Image is too large (max ${maxSizeMb} MB)`)
     }
 
-    setUploading(true)
+    setInFlight(prev => ({ ...prev, [roomKey]: (prev[roomKey] ?? 0) + 1 }))
     try {
       const { file: resized, width, height } = await resizeImageFile(file, maxDimension)
       const folderPath = roomId ? `${channelId}/rooms/${roomId}/${folder}` : `${channelId}/${folder}`
@@ -61,9 +66,15 @@ export function useImageUpload(channelId: string | undefined, roomId?: string | 
 
       return path
     } finally {
-      setUploading(false)
+      setInFlight(prev => {
+        const next = { ...prev }
+        const count = (next[roomKey] ?? 1) - 1
+        if (count > 0) next[roomKey] = count
+        else delete next[roomKey]
+        return next
+      })
     }
-  }, [channelId, roomId, uploadEnabled, maxSizeMb])
+  }, [channelId, roomId, roomKey, uploadEnabled, maxSizeMb])
 
   return { uploadEnabled, settingsLoading, uploading, uploadImage }
 }
