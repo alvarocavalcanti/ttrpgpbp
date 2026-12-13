@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-13
+
+### Added
+
+- **Share pictures in any room** — the GM can now upload images inside a room, not just Main. A picture shared in an invited-only or GM-only room stays with the people who can see that room, and it follows the room if its audience changes later. On desktop you can also drag one or more image files onto the message box, in a room as well as in Main.
+- **Pick pictures from Main or the room you are in** — the sidebar's **Channel Media** now covers pictures shared in Main, in rooms everyone can see, and in the room you are in, so the GM can pick one and insert it into the message being written.
+
+### Changed
+
+- **Old pictures now follow the clean-up setting** — when the server admin sets pictures to be removed after a number of days, the daily clean-up now finds pictures stored in channel and room folders. With the default setting (keep forever), nothing is removed. <!-- admin-only -->
+
 ## 2026-12-09
 
 ### Changed

@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useImageUpload } from './useImageUpload'
 import { supabase } from '../lib/supabase'
@@ -54,6 +54,59 @@ describe('useImageUpload', () => {
     expect(form.get('path')).toMatch(/^c1\/message\/.+\.jpg$/)
     expect(form.get('width')).toBe('512')
     expect(form.get('height')).toBe('288')
+    expect(result.current.uploading).toBe(false)
+  })
+
+  it('stores a room upload under the room-scoped path', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', 'room-1'))
+
+    const path = await result.current.uploadImage(makeFile(1024), 'message', 1200)
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toBe(path)
+    expect(form.get('path')).toMatch(/^c1\/rooms\/room-1\/message\/.+\.jpg$/)
+    expect(form.get('channelId')).toBe('c1')
+    expect(form.get('subChannelId')).toBeNull()
+  })
+
+  it('keeps the folder in a room-scoped NPC upload', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', 'room-1'))
+
+    await result.current.uploadImage(makeFile(1024), 'npc')
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toMatch(/^c1\/rooms\/room-1\/npc\/.+\.jpg$/)
+  })
+
+  it('treats a null room id as Main', async () => {
+    const { result } = renderHook(() => useImageUpload('c1', null))
+
+    await result.current.uploadImage(makeFile(1024), 'message')
+
+    const form = mockInvoke.mock.calls[0][1].body as FormData
+    expect(form.get('path')).toMatch(/^c1\/message\/.+\.jpg$/)
+  })
+
+  it('reports uploading only in the room that started it', async () => {
+    let finish: (value: unknown) => void = () => {}
+    mockInvoke.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+
+    const { result, rerender } = renderHook(
+      ({ room }: { room: string | null }) => useImageUpload('c1', room),
+      { initialProps: { room: 'room-a' } },
+    )
+
+    let pending: Promise<string | null>
+    act(() => { pending = result.current.uploadImage(makeFile(1024), 'message') })
+    await waitFor(() => expect(result.current.uploading).toBe(true))
+
+    rerender({ room: 'room-b' })
+    expect(result.current.uploading).toBe(false)
+
+    await act(async () => {
+      finish({ data: { status: 'stored' }, error: null })
+      await pending!
+    })
     expect(result.current.uploading).toBe(false)
   })
 

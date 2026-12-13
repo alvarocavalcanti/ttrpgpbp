@@ -87,13 +87,13 @@ Switch the **List this game publicly** switch back off to remove a listing; it a
 
 A **private** channel is joined via **invite link**, with an optional **password**. A **listed** channel is joined by GM approval instead — no invite or password needed, and every application is vetted by you. Either way, messages and player details stay inside the channel.
 
-Uploaded images (message images, channel avatars, NPC portraits, and map/resource uploads) are also private: only people in the channel can view them, and a player who is kicked or blocked loses access. The server admin's image-upload setting and size limit apply to every upload.
+Uploaded images (message images, channel avatars, NPC portraits, and map/resource uploads) are also private: in Main they are visible to everyone in the channel, and a picture shared in a room is visible only to that room's audience. A player who is kicked or blocked loses access. The server admin's image-upload setting and size limit apply to every upload.
 
 ## Messages
 
 - GMs can post **Scene** and **NPC** messages
-- **Upload images** — with image uploads enabled, the GM composer has an **Upload** button (in the "+" options) that uploads an image and inserts it into the message at the cursor; on a desktop you can also drag one or more image files straight onto the message box
-- **Channel Media** — the sidebar's **Channel Media** item (available to everyone) lists every image shared in the channel. Anyone can open one fullscreen; the GM can pick several and insert them into a message at the cursor
+- **Upload images** — with image uploads enabled, the GM composer has an **Upload** button (in the "+" options) in Main and in any room; it uploads an image and inserts it into the message at the cursor. On a desktop you can also drag one or more image files straight onto the message box
+- **Channel Media** — the sidebar's **Channel Media** item (available to everyone) lists images shared in Main, in rooms everyone can see, and in the room you are in. Anyone can open one fullscreen; the GM can pick several and insert them into a message at the cursor
 - **Tap an image to zoom** — any image in a message opens fullscreen: pinch or use the +/− buttons to zoom, scroll or trackpad-pan while zoomed (on desktop you can also click and drag the picture), and double-tap (or double-click) to fit it back on screen. Close with ✕ or Escape. If an image can't be loaded you'll see a short message and a **Retry** button instead
 - **Images hold their place** — a shared image reserves its spot in the conversation before it appears, so the chat doesn't jump around as pictures load in
 - Send **whispers** to a single player, visible only to them

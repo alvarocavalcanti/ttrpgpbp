@@ -7,6 +7,11 @@ import { useChannelMedia } from '../../hooks/useChannelMedia'
 interface ChannelMediaPanelProps {
   channelId: string
   /**
+   * Room ids whose images are safe to reuse here: every room visible to
+   * everyone plus the room the composer is in (see mediaRoomIdsFor).
+   */
+  roomIds: string[]
+  /**
    * Whether selection/insertion is offered. True only for the GM of a
    * non-archived channel; players and archived channels are browse-only.
    */
@@ -19,8 +24,8 @@ interface ChannelMediaPanelProps {
 // Channel Media browser (#465). Everyone can browse the channel's message
 // images and open one fullscreen; the GM of a live channel can additionally
 // multi-select and insert them into the composer. No delete, no upload.
-export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: ChannelMediaPanelProps) {
-  const { items, loading, error, refetch } = useChannelMedia(channelId)
+export function ChannelMediaPanel({ channelId, roomIds, canInsert, onInsert, onClose }: ChannelMediaPanelProps) {
+  const { items, loading, error, partialError, refetch } = useChannelMedia(channelId, roomIds)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null)
 
@@ -28,6 +33,18 @@ export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: C
   useEffect(() => {
     setSelected(new Set())
   }, [channelId])
+
+  // A reload can drop a room (visibility change, live update): prune selections
+  // that are no longer listed, so a path that returns later is not silently
+  // checked, and the Insert count only ever reflects images that can be inserted.
+  useEffect(() => {
+    setSelected(prev => {
+      if (prev.size === 0) return prev
+      const listed = new Set(items.map(i => i.path))
+      const next = new Set([...prev].filter(path => listed.has(path)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [items])
 
   const toggle = (path: string) => {
     setSelected(prev => {
@@ -38,9 +55,12 @@ export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: C
     })
   }
 
+  // Only count what is still listed: the room set can change under an open
+  // sheet, and a path that vanished must not inflate the Insert label.
+  const visibleSelected = items.filter(i => selected.has(i.path))
+
   const insertSelected = () => {
-    const paths = items.filter(i => selected.has(i.path)).map(i => i.path)
-    if (paths.length) onInsert(paths)
+    if (visibleSelected.length) onInsert(visibleSelected.map(i => i.path))
     onClose()
   }
 
@@ -70,9 +90,25 @@ export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: C
           </div>
         )}
 
-        {!loading && !error && items.length === 0 && (
+        {!loading && !error && partialError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300"
+          >
+            <span>Some room images couldn't be loaded.</span>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && !partialError && items.length === 0 && (
           <p className="py-10 text-center text-sm text-surface-500 dark:text-surface-400">
-            No images yet. Images the GM uploads to this channel will show up here.
+            No images yet. Images shared in Main and in rooms will show up here.
           </p>
         )}
 
@@ -124,10 +160,10 @@ export function ChannelMediaPanel({ channelId, canInsert, onInsert, onClose }: C
             <button
               type="button"
               onClick={insertSelected}
-              disabled={selected.size === 0}
+              disabled={visibleSelected.length === 0}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
             >
-              {selected.size > 0 ? `Insert (${selected.size})` : 'Insert'}
+              {visibleSelected.length > 0 ? `Insert (${visibleSelected.length})` : 'Insert'}
             </button>
           </div>
         )}

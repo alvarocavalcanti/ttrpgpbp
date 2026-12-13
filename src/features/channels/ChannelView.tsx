@@ -16,6 +16,7 @@ import { useSubChannels } from './useSubChannels'
 import { usePendingJoinRequests } from './usePendingJoinRequests'
 import { useSubChannelUnread } from './useSubChannelUnread'
 import { ChannelMediaPanel } from './ChannelMediaPanel'
+import { mediaRoomIdsFor } from '../../hooks/useChannelMedia'
 import type { ChatMessage, Member } from '../chat/types'
 import { useAuth } from '../auth/useAuth'
 import { SignedImg } from '../../components/SignedImg'
@@ -155,6 +156,14 @@ export function ChannelView() {
     allow_npc: activeRoom?.allow_npc ?? true,
     allow_whispers: activeRoom?.allow_whispers ?? true,
   }
+  // Images the media browser may offer: channel-wide ones (Main and rooms
+  // visible to everyone) plus the room being viewed, so every listed picture is
+  // readable by this room's audience when inserted.
+  const mediaRoomIds = useMemo(
+    () => mediaRoomIdsFor([...subChannels, ...archivedRooms], subId),
+    [subChannels, archivedRooms, subId],
+  )
+
   // Players the GM can invite (#621 Phase 3). Shared by the create dialog and
   // the manager so the two can never disagree about who is eligible.
   const inviteCandidates = useMemo(
@@ -1248,6 +1257,7 @@ export function ChannelView() {
       {showMedia && (
         <ChannelMediaPanel
           channelId={channel.id}
+          roomIds={mediaRoomIds}
           canInsert={isGM && !channel.is_archived}
           onInsert={(paths) => composerRef.current?.insertImages(paths)}
           onClose={() => setShowMedia(false)}

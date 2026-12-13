@@ -39,18 +39,31 @@ export function buildCorsHeaders(
   return headers
 }
 
-// Upload paths are `{channelId}/{folder}/{uuid}.jpg` (see useImageUpload), and
-// only the GM of the owning channel may write them. The function stores with
+// Upload paths are `{channelId}/{folder}/{uuid}.jpg` or, inside a room,
+// `{channelId}/rooms/{roomId}/{message|npc}/{uuid}.jpg` (see useImageUpload).
+// Only the GM of the owning channel may write them. The function stores with
 // the service role, which bypasses RLS, so the path shape and the channel
 // match are checked here first. `profile` is deliberately absent from the
-// folder set: profile pictures use `{userId}/profile/{uuid}.jpg` and are
+// folder sets: profile pictures use `{userId}/profile/{uuid}.jpg` and are
 // validated by isValidProfileUploadPath instead.
 const UPLOAD_PATH =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(avatar|message|map|resources|npc|character)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/
 
+const ROOM_UPLOAD_PATH =
+  /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/rooms\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(message|npc)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/
+
 export function isValidUploadPath(path: string, channelId: string): boolean {
+  const roomMatch = ROOM_UPLOAD_PATH.exec(path)
+  if (roomMatch) return roomMatch[1] === channelId
   const match = UPLOAD_PATH.exec(path)
   return match !== null && match[1] === channelId
+}
+
+// The room segment of a well-formed room upload path, or null for Main/profile
+// paths (which never carry one).
+export function roomIdFromUploadPath(path: string): string | null {
+  const match = ROOM_UPLOAD_PATH.exec(path)
+  return match ? match[2] : null
 }
 
 /**
@@ -110,12 +123,6 @@ export function evaluateUploadGuards(
 // image/jpeg to channel members).
 export function isJpegSignature(bytes: Uint8Array): boolean {
   return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-}
-
-// Main-only image uploads (#621): a non-empty room id means the upload targets
-// a room and must be refused. Absent or empty means Main and is allowed.
-export function isRoomUpload(subChannelId: unknown): boolean {
-  return typeof subChannelId === 'string' && subChannelId.length > 0
 }
 
 // Upload dimensions arrive as strings from the FormData. Absent must stay

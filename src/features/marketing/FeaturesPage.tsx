@@ -111,7 +111,7 @@ const MORE_FEATURES: Array<{ title: string; copy: string }> = [
   { title: 'Never lose your place', copy: 'Unread counts and a New messages divider jump you straight back in.' },
   { title: 'Search the story', copy: 'Full-text search finds any message and jumps the timeline to it.' },
   { title: 'Take the story home', copy: 'Export the full history to a Markdown file.' },
-  { title: 'Every picture in one place', copy: 'A media browser grids every image shared in the channel.' },
+  { title: 'Every picture in one place', copy: 'A media browser grids every picture you can share in the room.' },
   { title: 'Private asides', copy: 'Whispers stay visible only to you and the GM, inside the same timeline.' },
   { title: 'Step away cleanly', copy: 'AFK status tells the table you are away and pauses your-turn alerts.' },
   { title: 'Every roll on record', copy: 'A per-channel history lists every roll with its breakdown.' },

@@ -57,24 +57,37 @@ export async function listAllObjects(
   return all
 }
 
-// Storage directories have id === null; files have a non-null id. The root
-// listing is the channel folders, so walk only the id === null entries and
-// skip stray files sitting at the root (id !== null).
+// How many directory levels below the bucket root the walk descends. Uploads
+// live at `{channel}/{folder}` (2 levels) or `{channel}/rooms/{room}/{folder}`
+// (4), so 5 leaves headroom without allowing a runaway tree to spin forever.
+const MAX_WALK_DEPTH = 5
+
+// Storage directories have id === null; files have a non-null id. Walks the
+// whole tree, so images in `{channel}/{folder}` and `{channel}/rooms/{room}/{folder}`
+// are found at any depth; stray files at the bucket root are skipped (every
+// upload lives below a channel folder).
 export async function listChannelImages(
   list: (path: string, options: StorageListOptions) => Promise<ListedObject[]>,
 ): Promise<ListedImage[]> {
-  const dirs = await listAllObjects(list, "")
   const images: ListedImage[] = []
-  for (const dir of dirs) {
-    if (dir.id !== null) continue
-    const files = await listAllObjects(list, dir.name)
-    for (const file of files) {
+
+  const walk = async (prefix: string, depth: number): Promise<void> => {
+    const entries = await listAllObjects(list, prefix)
+    for (const entry of entries) {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name
+      if (entry.id === null) {
+        if (depth < MAX_WALK_DEPTH) await walk(path, depth + 1)
+        continue
+      }
+      if (prefix === '') continue
       images.push({
-        path: `${dir.name}/${file.name}`,
-        lastModified: String(file.metadata?.lastModified ?? ""),
+        path,
+        lastModified: String(entry.metadata?.lastModified ?? ''),
       })
     }
   }
+
+  await walk('', 0)
   return images
 }
 

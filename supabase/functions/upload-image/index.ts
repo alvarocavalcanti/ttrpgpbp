@@ -5,10 +5,10 @@ import {
   buildImageMetadata,
   evaluateUploadGuards,
   isJpegSignature,
-  isRoomUpload,
   isMemberPortraitPath,
   isValidProfileUploadPath,
   isValidUploadPath,
+  roomIdFromUploadPath,
 } from "./logic.ts"
 
 // Origin allowlist for CORS. Reads the ALLOWED_ORIGINS secret (comma separated)
@@ -33,9 +33,11 @@ function json(body: unknown, status: number, req: Request): Response {
 // toggle, the size cap, the path shape, and ownership are all enforced here:
 // channel uploads require the GM of the named channel, except character
 // portraits, which any member of that channel may upload for themselves;
-// profile uploads require the path owner to match the caller. Responses use
-// 200 with a discriminated `status` so the browser client can tell a store
-// from a refusal without parsing non-2xx bodies.
+// room uploads (`{channelId}/rooms/{roomId}/…`) stay GM-only and the room must
+// belong to that channel; profile uploads require the path owner to match the
+// caller. Reads follow the room's audience for room paths (images_select).
+// Responses use 200 with a discriminated `status` so the browser client can
+// tell a store from a refusal without parsing non-2xx bodies.
 //
 // Uploads are NOT scanned for illegal material: there is no content-safety
 // provider configured (a paid service the app cannot afford), and user reports
@@ -91,16 +93,23 @@ serve(async (req) => {
         return json({ error: "Not authorized" }, 403, req)
       }
     } else {
-      // Best-effort Main-only enforcement (#621): the client hides the upload
-      // control inside a room, and a caller that still claims one is refused
-      // here. A caller that omits the field can still upload — binding an
-      // upload to a later message is deferred, so this is not airtight.
-      if (isRoomUpload(form.get("subChannelId"))) {
-        return json({ error: "Images can only be shared in Main." }, 403, req)
-      }
-
       if (!isValidUploadPath(path, channelId as string)) {
         return json({ error: "Invalid upload path" }, 400, req)
+      }
+
+      // A room upload path must name a room of the same channel: the path is
+      // authoritative (the client sends no separate room id), and a crafted
+      // room id from another channel must never become an object under this one.
+      const roomId = roomIdFromUploadPath(path)
+      if (roomId) {
+        const { data: room } = await serviceClient
+          .from("sub_channels")
+          .select("id, channel_id")
+          .eq("id", roomId)
+          .maybeSingle()
+        if (!room || room.channel_id !== channelId) {
+          return json({ error: "Invalid upload path" }, 400, req)
+        }
       }
 
       if (isMemberPortraitPath(path, channelId as string)) {

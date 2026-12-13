@@ -102,28 +102,59 @@ describe('listAllObjects', () => {
 })
 
 describe('listChannelImages', () => {
-  it('walks id === null directory entries and skips stray root files', async () => {
-    const list = vi.fn().mockImplementation((path: string) =>
-      Promise.resolve(
-        path === ''
-          ? [
-              { name: 'c1', id: null },
-              { name: 'readme.txt', id: 'file-1' },
-            ]
-          : [
-              { name: 'a.jpg', id: 'file-a', metadata: { lastModified: '2026-01-01T00:00:00.000Z' } },
-              { name: 'b.jpg', id: 'file-b', metadata: { lastModified: '2026-01-02T00:00:00.000Z' } },
-            ],
-      ),
-    )
+  const file = (name: string, lastModified = '2026-01-01T00:00:00.000Z') => ({
+    name,
+    id: `file-${name}`,
+    metadata: { lastModified },
+  })
+  const dir = (name: string) => ({ name, id: null })
+
+  it('walks nested channel, room, and folder directories', async () => {
+    const tree: Record<string, unknown[]> = {
+      '': [dir('c1'), file('stray.jpg')],
+      c1: [dir('message'), dir('rooms')],
+      'c1/message': [file('main.jpg')],
+      'c1/rooms': [dir('r1')],
+      'c1/rooms/r1': [dir('message')],
+      'c1/rooms/r1/message': [file('room.jpg')],
+    }
+    const list = vi.fn().mockImplementation((path: string) => Promise.resolve(tree[path] ?? []))
 
     const images = await listChannelImages(list)
 
     expect(images).toEqual([
-      { path: 'c1/a.jpg', lastModified: '2026-01-01T00:00:00.000Z' },
-      { path: 'c1/b.jpg', lastModified: '2026-01-02T00:00:00.000Z' },
+      { path: 'c1/message/main.jpg', lastModified: '2026-01-01T00:00:00.000Z' },
+      { path: 'c1/rooms/r1/message/room.jpg', lastModified: '2026-01-01T00:00:00.000Z' },
     ])
-    expect(list).toHaveBeenCalledWith('c1', { limit: 1000, offset: 0 })
+    expect(list).toHaveBeenCalledWith('c1/rooms/r1/message', { limit: 1000, offset: 0 })
+  })
+
+  it('keeps files without metadata (they are never deleted)', async () => {
+    const tree: Record<string, unknown[]> = {
+      '': [dir('c1')],
+      c1: [dir('message')],
+      'c1/message': [{ name: 'a.jpg', id: 'file-a', metadata: null }],
+    }
+    const list = vi.fn().mockImplementation((path: string) => Promise.resolve(tree[path] ?? []))
+
+    expect(await listChannelImages(list)).toEqual([{ path: 'c1/message/a.jpg', lastModified: '' }])
+  })
+
+  it('does not descend past the depth guard', async () => {
+    const tree: Record<string, unknown[]> = {
+      '': [dir('c1')],
+      c1: [dir('d1')],
+      'c1/d1': [dir('d2')],
+      'c1/d1/d2': [dir('d3')],
+      'c1/d1/d2/d3': [dir('d4')],
+      'c1/d1/d2/d3/d4': [dir('too-deep')],
+      'c1/d1/d2/d3/d4/too-deep': [file('never.jpg')],
+    }
+    const list = vi.fn().mockImplementation((path: string) => Promise.resolve(tree[path] ?? []))
+
+    await listChannelImages(list)
+
+    expect(list).not.toHaveBeenCalledWith('c1/d1/d2/d3/d4/too-deep', expect.anything())
   })
 
   it('returns no images when the bucket root is empty', async () => {

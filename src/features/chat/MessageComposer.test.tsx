@@ -52,6 +52,7 @@ describe('MessageComposer', () => {
     mockUploadImage.mockResolvedValue('https://supabase/images/c1/message/u.jpg')
     mockAddToast.mockReset()
     localStorage.clear()
+    vi.mocked(useImageUpload).mockClear()
     vi.mocked(useImageUpload).mockReturnValue({
       uploadEnabled: true,
       settingsLoading: false,
@@ -1021,6 +1022,39 @@ describe('MessageComposer', () => {
     await waitFor(() => {
       expect(mockUploadImage).toHaveBeenCalledWith(expect.any(File), 'message', 1200)
       expect(textarea).toHaveValue('Hi ![](https://supabase/images/c1/message/u.jpg)\n')
+    })
+  })
+
+  it('lets the GM upload an image in a room', async () => {
+    render(<MessageComposer channelId="c1" subChannelId="room-b" roomName="OOC" isGM={true} members={members} onSendMessage={vi.fn().mockResolvedValue(undefined)} />)
+
+    expect(vi.mocked(useImageUpload)).toHaveBeenCalledWith('c1', 'room-b')
+
+    fireEvent.click(screen.getByLabelText('Toggle options'))
+    const textarea = screen.getByRole('combobox', { name: 'Message' })
+    fireEvent.change(textarea, { target: { value: 'Map: ' } })
+    fireEvent.change(screen.getByLabelText('Upload Image'), {
+      target: { files: [new File(['data'], 'map.png', { type: 'image/png' })] },
+    })
+
+    await waitFor(() => {
+      expect(mockUploadImage).toHaveBeenCalledWith(expect.any(File), 'message', 1200)
+      expect(textarea).toHaveValue('Map: ![](https://supabase/images/c1/message/u.jpg)\n')
+    })
+  })
+
+  it('accepts a dropped image in a room', async () => {
+    render(<MessageComposer channelId="c1" subChannelId="room-b" roomName="OOC" isGM={true} members={members} onSendMessage={vi.fn()} />)
+
+    const textarea = screen.getByRole('combobox', { name: 'Message' })
+    fireEvent.drop(screen.getByTestId('composer-dropzone'), {
+      dataTransfer: {
+        files: [new File(['data'], 'map.png', { type: 'image/png' })],
+      },
+    })
+
+    await waitFor(() => {
+      expect(textarea).toHaveValue('![](https://supabase/images/c1/message/u.jpg)\n')
     })
   })
 
