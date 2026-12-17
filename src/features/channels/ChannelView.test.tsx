@@ -2635,7 +2635,8 @@ describe('ChannelView search functionality', () => {
     it('does not trap focus on desktop viewports while the mobile flag is open (review fix)', () => {
       // Desktop sidebar is persistent inline (lg:), not an overlay — the trap
       // must disable there even if showMobileSidebar stayed set across a
-      // resize. jsdom has no matchMedia, so stub the lg breakpoint as matching.
+      // resize. Stub the lg breakpoint as matching (the suite default is
+      // non-matching).
       const originalMatchMedia = window.matchMedia
       window.matchMedia = ((query: string) => ({
         matches: query === '(min-width: 1024px)',
