@@ -74,22 +74,23 @@ if (!(globalThis as any).ResizeObserver) {
   ;(globalThis as any).ResizeObserver = ResizeObserverMock
 }
 
-// jsdom has no matchMedia; the theme toggle reads it on mount. Default stub
-// (light) so every test that renders the app header or login page is stable.
+// jsdom >= 31.1 ships a native matchMedia that ignores tests' innerWidth
+// overrides and reports its fixed 1024x768 screen, so the lg breakpoint would
+// match in every test. Default to a non-matching stub (light theme, mobile
+// viewport); tests that need a match reassign window.matchMedia in their own
+// hooks, which run after this one.
 beforeEach(() => {
   window.scrollTo = () => {}
-  if (!window.matchMedia) {
-    window.matchMedia = (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    })
-  }
+  window.matchMedia = (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })
 })
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
