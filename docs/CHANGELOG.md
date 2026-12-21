@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-21
+
+### Added
+
+- **User details show email-update consent** — the Users tab's user detail view now says whether that person has opted in to Role by Post email updates, so checking one person no longer takes the bulk copy list. <!-- admin-only -->
+
 ## 2026-12-13
 
 ### Added

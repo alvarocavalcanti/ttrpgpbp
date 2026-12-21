@@ -163,6 +163,13 @@ export function UserDetailModal({ user, onClose, onSuspend, getUserHistory, list
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+            user.email_opt_in
+              ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400'
+              : 'bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-300'
+          }`}>
+            Email updates: {user.email_opt_in ? 'opted in' : 'not opted in'}
+          </span>
           {user.is_suspended && (
             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">Suspended</span>
           )}

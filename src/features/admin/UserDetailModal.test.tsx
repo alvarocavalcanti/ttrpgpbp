@@ -45,6 +45,18 @@ const makeMessages = (count: number, prefix: string): AdminMessage[] =>
   }))
 
 describe('UserDetailModal', () => {
+  it('shows when the user has not opted in to email updates', () => {
+    renderModal()
+
+    expect(screen.getByText('Email updates: not opted in')).toBeInTheDocument()
+  })
+
+  it('shows when the user has opted in to email updates', () => {
+    renderModal({ user: { ...user, email_opt_in: true } })
+
+    expect(screen.getByText('Email updates: opted in')).toBeInTheDocument()
+  })
+
   it('renders the message history for investigation', async () => {
     const messages: AdminMessage[] = [{
       id: 'm1',
