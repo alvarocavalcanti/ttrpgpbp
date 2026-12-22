@@ -131,12 +131,30 @@ describe('jsonLdForRoute', () => {
       name: 'Play-by-Post demo: a game master and three players in one Role by Post campaign',
       thumbnailUrl: `${SITE}/videos/play-by-post-demo-poster.jpg`,
       contentUrl: `${SITE}/videos/play-by-post-demo.mp4`,
-      uploadDate: '2026-12-08',
+      uploadDate: '2026-12-08T23:37:18Z',
       duration: 'PT1M34S',
       width: 1920,
       height: 1080,
       url: `${SITE}/play-by-post`,
     })
+  })
+
+  it('gives every content video an uploadDate with a timezone', () => {
+    const videos = CONTENT_ROUTES.flatMap((route) => (route.video ? [route.video] : []))
+    expect(videos.length).toBeGreaterThan(0)
+    const isoWithZone = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+    for (const video of videos) {
+      const match = isoWithZone.exec(video.uploadDate)
+      expect(match).not.toBeNull()
+      const [year, month, day] = match!.slice(1, 4).map(Number)
+      const utc = new Date(Date.UTC(year, month - 1, day))
+      expect([utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate()]).toEqual([
+        year,
+        month,
+        day,
+      ])
+      expect(Number.isNaN(Date.parse(video.uploadDate))).toBe(false)
+    }
   })
 
   it('gives the alternatives hub a real breadcrumb target on the comparison pages', () => {
