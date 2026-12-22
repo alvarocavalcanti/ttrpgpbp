@@ -27,7 +27,7 @@ export interface ContentVideo {
   /** Natural size, so the player reserves its box before the first frame. */
   width: number
   height: number
-  /** ISO date the video was published; Google requires it on a VideoObject. */
+  /** Full ISO 8601 datetime with timezone the video was published; Google requires it on a VideoObject. */
   uploadDate: string
   /** ISO 8601 duration (e.g. PT1M34S); Google recommends it. */
   duration: string
@@ -61,7 +61,7 @@ export const CONTENT_ROUTES: ContentRoute[] = [
         'A real campaign, sped up: scene prose, an NPC speaking in character, a persuasion check, and the out-of-character room keeping the story clean.',
       width: 1920,
       height: 1080,
-      uploadDate: '2026-12-08',
+      uploadDate: '2026-12-08T23:37:18Z',
       duration: 'PT1M34S',
     },
   },
