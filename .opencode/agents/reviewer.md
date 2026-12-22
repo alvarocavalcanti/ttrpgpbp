@@ -46,6 +46,7 @@ For every `await` continuation (fetch, RPC, Supabase query, realtime handler, up
 
 - Is there a test for the exact interleaving being fixed (A→B→A, pending purge, live event landing mid-fetch, slow cache read)?
 - Does each test fail without the fix? Check that the route and preconditions it renders are the ones under test, that the component is not silently unmounted, and that assertions cover intermediate writes, not just the final state.
+- A validation test checks the actual constraint, not a proxy: regex and `Date.parse` accept impossible calendar dates like `2026-02-30` (JS rolls them into March), so reject out-of-range components explicitly.
 - No negative `waitFor` that can pass during a spinner; wait for real elements with `findByRole`. No fake timers mixed with `waitFor`.
 
 ## 3. Offline cache and persistence
