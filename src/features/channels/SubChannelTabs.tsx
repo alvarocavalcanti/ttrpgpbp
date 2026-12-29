@@ -152,9 +152,7 @@ export function SubChannelTabs({
             className={ICON_BUTTON}
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true" data-testid="add-room-icon">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 4h7v16h-7V4z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12h.01" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h6M6 9v6" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
           </button>
           <button type="button" onClick={onManage} aria-label="Manage rooms" title="Manage rooms" className={ICON_BUTTON}>

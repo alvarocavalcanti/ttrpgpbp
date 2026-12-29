@@ -143,28 +143,88 @@ describe('PublicChannelDetailSheet', () => {
 
     renderSheet()
     fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
-    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'hello' } })
+    fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'hello' } })
     fireEvent.submit(screen.getByRole('button', { name: 'Apply to join' }).closest('form')!)
 
     await waitFor(() => expect(apply).toHaveBeenCalledWith('Aria', 'hello'))
     expect(trackEvent).toHaveBeenCalledWith('listing_apply_submit', { game_system: 'shadowdark' })
   })
 
-  it('disables Apply until a character name is entered', () => {
+  it('disables Apply until both the character name and prompted answer are entered', () => {
     mockApply()
 
     renderSheet()
-    expect(screen.getByRole('button', { name: 'Apply to join' })).toBeDisabled()
+    const submit = screen.getByRole('button', { name: 'Apply to join' })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: '   ' } })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'I love weekly games.' } })
+    expect(submit).not.toBeDisabled()
+  })
+
+  it('uses the GM prompt as the answer label and describes the answer limit', () => {
+    mockApply()
+
+    renderSheet()
+    const answer = screen.getByRole('textbox', { name: 'Why do you want to join?' })
+    expect(answer).toBeRequired()
+    expect(answer).toHaveAttribute('aria-describedby', 'applyAnswerHint')
+    expect(screen.getAllByText('Why do you want to join?')).toHaveLength(1)
+    expect(screen.getByText('Up to 1000 characters.')).toHaveAttribute('id', 'applyAnswerHint')
+  })
+
+  it('ignores a whitespace-only prompted answer on direct form submit', () => {
+    const { apply } = mockApply()
+
+    renderSheet()
+    fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
+    fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: '   ' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Apply to join' }).closest('form')!)
+
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('keeps the answer optional and labelled Your answer without a prompt', async () => {
+    const { apply } = mockApply({ detail: { ...detail, application_prompt: null } })
+
+    renderSheet()
+    const answer = screen.getByRole('textbox', { name: 'Your answer' })
+    expect(answer).not.toBeRequired()
+    expect(screen.getByText('Up to 1000 characters.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
+    const submit = screen.getByRole('button', { name: 'Apply to join' })
+    expect(submit).not.toBeDisabled()
+    fireEvent.submit(submit.closest('form')!)
+
+    await waitFor(() => expect(apply).toHaveBeenCalledWith('Aria', ''))
+  })
+
+  it('treats a whitespace-only prompt as no prompt', () => {
+    mockApply({ detail: { ...detail, application_prompt: '   ' } })
+
+    renderSheet()
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).not.toBeRequired()
     fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
     expect(screen.getByRole('button', { name: 'Apply to join' })).not.toBeDisabled()
   })
 
-  it('caps the character name at 20 and the answer at 1000', () => {
+  it('caps the character name at 20 and the answer at 1000 characters', () => {
     mockApply()
 
     renderSheet()
     expect(screen.getByLabelText('Character name')).toHaveAttribute('maxlength', '20')
-    expect(screen.getByLabelText('Your answer')).toHaveAttribute('maxlength', '1000')
+    const answer = screen.getByLabelText('Why do you want to join?')
+    const atLimit = '😀'.repeat(1000)
+    fireEvent.change(answer, { target: { value: atLimit } })
+    expect(answer).toHaveValue(atLimit)
+    fireEvent.change(answer, { target: { value: `${atLimit}x` } })
+    expect(answer).toHaveValue(atLimit)
   })
 
   it('shows the server message when an application is rejected', async () => {
@@ -176,6 +236,7 @@ describe('PublicChannelDetailSheet', () => {
 
     renderSheet()
     fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
+    fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'hello' } })
     fireEvent.submit(screen.getByRole('button', { name: 'Apply to join' }).closest('form')!)
 
     await waitFor(() =>
@@ -460,7 +521,7 @@ describe('PublicChannelDetailSheet', () => {
     it('asks before discarding a typed application', () => {
       const { onClose } = renderWithClose()
 
-      fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'I would love to play.' } })
+      fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'I would love to play.' } })
       fireEvent.click(screen.getByRole('button', { name: 'Close options' }))
 
       expect(discardDialog()).toBeInTheDocument()
@@ -485,11 +546,11 @@ describe('PublicChannelDetailSheet', () => {
     it('keeps the application when the confirm is cancelled, closes on discard', () => {
       const { onClose } = renderWithClose()
 
-      fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'I would love to play.' } })
+      fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'I would love to play.' } })
       fireEvent.click(screen.getByRole('button', { name: 'Close options' }))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(screen.getByLabelText('Your answer')).toHaveValue('I would love to play.')
+      expect(screen.getByLabelText('Why do you want to join?')).toHaveValue('I would love to play.')
       expect(onClose).not.toHaveBeenCalled()
 
       fireEvent.click(screen.getByRole('button', { name: 'Close options' }))
@@ -500,7 +561,7 @@ describe('PublicChannelDetailSheet', () => {
     it('treats an empty apply form as clean', () => {
       const { onClose } = renderWithClose()
 
-      fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: '   ' } })
+      fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: '   ' } })
       fireEvent.click(screen.getByRole('button', { name: 'Close options' }))
 
       expect(onClose).toHaveBeenCalledTimes(1)
@@ -511,7 +572,7 @@ describe('PublicChannelDetailSheet', () => {
       const { onClose } = renderWithClose()
 
       fireEvent.change(screen.getByLabelText('Character name'), { target: { value: 'Aria' } })
-      fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'I would love to play.' } })
+      fireEvent.change(screen.getByLabelText('Why do you want to join?'), { target: { value: 'I would love to play.' } })
       fireEvent.submit(screen.getByRole('button', { name: 'Apply to join' }).closest('form')!)
 
       await waitFor(() => expect(screen.getByRole('button', { name: 'Apply to join' })).toBeEnabled())

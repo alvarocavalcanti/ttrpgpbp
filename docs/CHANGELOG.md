@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-29
+
+### Changed
+
+- **Answer the GM's question before applying** — when a game's listing includes an application question, **Apply to join** stays disabled until you enter both your character name and an answer. The question now labels the answer box, and the box notes the 1,000-character limit. Games without a question still need only a character name.
+- **The Add room button is a plain plus** *(for GMs)* — the room bar's **Add room** control is now just a plus sign instead of a plus beside a door, while keeping its place next to the gear.
+
 ## 2026-12-21
 
 ### Added

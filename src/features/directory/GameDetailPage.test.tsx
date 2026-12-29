@@ -68,6 +68,14 @@ describe('GameDetailPage', () => {
     expect(screen.queryByLabelText('Character name')).not.toBeInTheDocument()
   })
 
+  it('hides a whitespace-only application prompt', () => {
+    mockDetail({ detail: { ...anonDetail, application_prompt: '   ' } })
+
+    renderPage()
+
+    expect(screen.queryByText('When you apply')).not.toBeInTheDocument()
+  })
+
   it('sends the visitor to sign-in with the game as the post-login destination', () => {
     renderPage()
 

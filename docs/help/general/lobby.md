@@ -29,7 +29,7 @@ Tap a card to read the full listing — the GM's description, what they expect f
 Listed games are **application-only** — there's no instant join, and every application is read by the GM.
 
 1. Open the listing and tap **Apply to join**.
-2. Enter your **character name** (up to 20 characters) and answer the GM's question if they asked one.
+2. Enter your **character name** (up to 20 characters). If the GM wrote an application question, answer it (up to 1000 characters) — the answer is required before you can apply. Without a question, the answer is optional.
 3. The GM reviews it and **approves** or **rejects** it.
 
 Closing the application with something typed in — by tapping outside, pressing Escape, or the close button — asks before discarding it, so a long answer is never lost by an accidental tap.
@@ -51,7 +51,7 @@ Tap **Create a channel** (+) to start your own game. You'll be the Game Master. 
 Choose how the channel starts with the **List this game publicly** switch:
 
 - **Off** (the default) — private: only people you send the invite link to can join.
-- **On** — the game appears in Discover and on the public directory, with the **Description** and **What you expect** you write there, plus an optional question applicants answer. You approve or reject every application.
+- **On** — the game appears in Discover and on the public directory, with the **Description** and **What you expect** you write there, plus an optional question applicants must answer when you set one. You approve or reject every application.
 
 Until you turn the switch on, the description, expectations and application question are greyed out — they are kept, so you can switch back and forth without losing them.
 
@@ -70,7 +70,7 @@ Some channels also require a **password** — your GM will share it with the inv
 
 ## Opening a shared game link
 
-A GM recruiting players shares a **public game link** (it looks like `…/game/…`). Open it and you'll see the game's name, system, description, what the GM expects, and their application question — no account needed. **Sign in to apply** takes you to sign-in and brings you straight back to the game, where you fill in your character name and answer.
+A GM recruiting players shares a **public game link** (it looks like `…/game/…`). Open it and you'll see the game's name, system, description, what the GM expects, and their application question — no account needed. **Sign in to apply** takes you to sign-in and brings you straight back to the game, where you fill in your character name and answer the GM's question when they set one.
 
 ## Finding things
 
