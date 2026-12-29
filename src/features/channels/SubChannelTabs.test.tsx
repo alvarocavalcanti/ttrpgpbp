@@ -99,11 +99,14 @@ describe('SubChannelTabs', () => {
     expect(screen.getByRole('button', { name: 'Manage rooms' })).toBeInTheDocument()
   })
 
-  it('renders Add room as an icon, not a room-tab-like label (#845)', () => {
+  it('renders Add room as a plain-plus icon, not a room-tab-like label (#845)', () => {
     renderTabs({ subChannels: [room()], isGM: true })
 
     expect(screen.queryByText('+ Room')).not.toBeInTheDocument()
-    expect(screen.getByTestId('add-room-icon')).toBeInTheDocument()
+    const icon = screen.getByTestId('add-room-icon')
+    const paths = icon.querySelectorAll('path')
+    expect(paths).toHaveLength(1)
+    expect(paths[0]).toHaveAttribute('d', 'M12 4v16m8-8H4')
   })
 
   it('gives both GM buttons a background so they stand apart from the tabs (#845)', () => {

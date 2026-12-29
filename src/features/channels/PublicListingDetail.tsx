@@ -49,6 +49,8 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
   const [reportBusy, setReportBusy] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+  const applicationPrompt = detail?.application_prompt?.trim() || null
+  const hasPrompt = applicationPrompt !== null
   const isDirty = characterName.trim() !== '' || answer.trim() !== ''
 
   // The sheet's Escape, backdrop and close button all land here, so a typed
@@ -72,9 +74,10 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault()
     const name = characterName.trim()
-    if (!name) return
+    const trimmedAnswer = answer.trim()
+    if (!name || (hasPrompt && !trimmedAnswer)) return
     try {
-      await apply(name, answer.trim())
+      await apply(name, trimmedAnswer)
       // Sent: drop the draft so a later close is not mistaken for losing it.
       setCharacterName('')
       setAnswer('')
@@ -234,9 +237,6 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
         </div>
       ) : (
         <form onSubmit={handleApply} className="space-y-3">
-          {detail.application_prompt && (
-            <p className="text-sm text-surface-600 dark:text-surface-300">{detail.application_prompt}</p>
-          )}
           <div>
             <label htmlFor="applyCharacterName" className="block text-sm font-medium text-surface-700 dark:text-surface-300">
               Character name
@@ -253,20 +253,27 @@ export function PublicListingDetail({ channelId, gameSystem, onClose }: PublicLi
           </div>
           <div>
             <label htmlFor="applyAnswer" className="block text-sm font-medium text-surface-700 dark:text-surface-300">
-              Your answer
+              {applicationPrompt ?? 'Your answer'}
             </label>
             <textarea
               id="applyAnswer"
               rows={4}
-              maxLength={MAX_ANSWER_LENGTH}
+              required={hasPrompt}
+              aria-describedby="applyAnswerHint"
               value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                if ([...next].length <= MAX_ANSWER_LENGTH) setAnswer(next)
+              }}
               className={FIELD_CLASS}
             />
+            <p id="applyAnswerHint" className="mt-1 text-xs text-surface-500 dark:text-surface-400">
+              Up to {MAX_ANSWER_LENGTH} characters.
+            </p>
           </div>
           <button
             type="submit"
-            disabled={busy || !characterName.trim()}
+            disabled={busy || !characterName.trim() || (hasPrompt && !answer.trim())}
             className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
           >
             {busy ? 'Sending...' : 'Apply to join'}

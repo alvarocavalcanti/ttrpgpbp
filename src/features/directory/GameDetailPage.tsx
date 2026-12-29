@@ -49,6 +49,7 @@ export function GameDetailPage() {
   // it enables, the fetch has not started yet on the first render — treat that
   // empty state as loading, so the not-listed card never flashes.
   const pendingAnon = loading || (!detail && !error && !notFound)
+  const applicationPrompt = detail?.application_prompt?.trim() || null
 
   return (
     <div className="min-h-screen bg-surface-50 dark:bg-surface-900 flex flex-col">
@@ -128,10 +129,10 @@ export function GameDetailPage() {
               </div>
             )}
 
-            {detail.application_prompt && (
+            {applicationPrompt && (
               <div>
                 <h2 className="text-sm font-medium text-surface-900 dark:text-surface-100">When you apply</h2>
-                <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">{detail.application_prompt}</p>
+                <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">{applicationPrompt}</p>
               </div>
             )}
 

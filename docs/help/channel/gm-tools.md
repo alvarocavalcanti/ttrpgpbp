@@ -36,7 +36,7 @@ The **NPCs** sidebar item opens the NPC roster for the channel. From there the G
 
 ## Rooms
 
-The **Rooms** sidebar item opens the room manager. Every room shows a summary line — its name, audience and the features turned on — and expands in place, one at a time, to reveal **Open**, **Rename**, **Archive**, **Delete**, the audience choice (**Everyone**, **Only the GM**, or **Invited players**) and the per-room dice, Scenes, NPC posts, and whispers toggles. Archived rooms sit in their own section at the bottom, where they can be restored. The manager does not create rooms — the plus-and-door **Add room** button in the room bar does, in one dialog where the name, features and audience (and the players, for an invited-players room) are all chosen at once. A channel holds up to 10 active rooms. See [Rooms](/help/rooms) for the full guide.
+The **Rooms** sidebar item opens the room manager. Every room shows a summary line — its name, audience and the features turned on — and expands in place, one at a time, to reveal **Open**, **Rename**, **Archive**, **Delete**, the audience choice (**Everyone**, **Only the GM**, or **Invited players**) and the per-room dice, Scenes, NPC posts, and whispers toggles. Archived rooms sit in their own section at the bottom, where they can be restored. The manager does not create rooms — the plain-plus **Add room** button in the room bar does, in one dialog where the name, features and audience (and the players, for an invited-players room) are all chosen at once. A channel holds up to 10 active rooms. See [Rooms](/help/rooms) for the full guide.
 
 ## Campaign notes
 
@@ -61,7 +61,7 @@ The **Listing** tab of Channel **Settings** has one switch, **List this game pub
 
 While the switch is off, the listing fields stay on screen but greyed out, with a line explaining why: whatever you wrote is kept, so you can switch the game back to public later without retyping it.
 
-To list a game you must write a **Description** (what the game is about) and **What you expect** (posting pace, tone, safety expectations) — both up to 600 characters — and you can add an optional **application prompt** (up to 300 characters), the question applicants answer. Turning the switch on with either field empty shows what's missing and won't save until both are filled in.
+To list a game you must write a **Description** (what the game is about) and **What you expect** (posting pace, tone, safety expectations) — both up to 600 characters — and you can add an optional **application prompt** (up to 300 characters), the question applicants answer. If you write a prompt, applicants must answer it (up to 1000 characters) before they can apply. Turning the switch on with either field empty shows what's missing and won't save until both are filled in.
 
 Listing a channel is public: the description and what you expect are shown to anyone, and search engines can index them. Messages and player details never are. Once a channel is listed, players apply and you decide.
 
